@@ -1,7 +1,7 @@
 {
   "generated_from": "Neon web_public_offices",
   "source_snapshot_date": "2026-11-11",
-  "classification_note": "Office homepage only; availability and booking endpoints have NOT been verified",
+  "classification_note": "Booking presence verified for Basel-Stadt, Zürich and Winterthur on official pages; public machine-readable availability not verified. All others unverified.",
   "total_offices": 143,
   "offices": [
     {
@@ -340,10 +340,13 @@
       "canton_code": "BS",
       "city": "Basel",
       "website": "https://www.bs.ch/jsd/bdm/bevoelkerungsamt/zivilstandsamt",
-      "calendar_status": "unverified",
-      "calendar_url": null,
+      "calendar_status": "booking",
+      "calendar_url": "https://www.bs.ch/themen/persoenliches-und-wohnen/heiraten/wir-moechten-heiraten-was-ist-zu-tun/ehevorbereitungsverfahren-einleiten/trauung-im-zivilstandsamt-basel",
       "connector_group": null,
-      "public_availability_verified": false
+      "public_availability_verified": false,
+      "discovery_evidence": "Official Basel-Stadt site confirms online reservation of venue/date; public API or externally readable free-slot feed NOT verified.",
+      "checked_at": "2026-11-15",
+      "confidence": "high_for_booking_system_only"
     },
     {
       "canonical_id": "294c0a29-7e46-541d-bc78-7876523af708",
@@ -1374,10 +1377,13 @@
       "canton_code": "ZH",
       "city": "Zürich",
       "website": "https://www.stadt-zuerich.ch/de/lebenslagen/einwohner-services/heiraten.html",
-      "calendar_status": "unverified",
-      "calendar_url": null,
+      "calendar_status": "booking",
+      "calendar_url": "https://www.stadt-zuerich.ch/de/lebenslagen/einwohner-services/heiraten/hochzeitstermin-schweizer-pass/hochzeitstermin-schweizer-wohnort-zuerich.html",
       "connector_group": null,
-      "public_availability_verified": false
+      "public_availability_verified": false,
+      "discovery_evidence": "Official Zürich city site confirms location/date selection and reservation up to 12 months in advance; no public feed verified.",
+      "checked_at": "2026-11-15",
+      "confidence": "high_for_booking_system_only"
     },
     {
       "canonical_id": "129d5f6f-550e-5378-b7fc-3e64a0c6aa21",
@@ -1561,10 +1567,14 @@
       "canton_code": "ZH",
       "city": "Winterthur",
       "website": "https://stadt.winterthur.ch/gemeinde/verwaltung/sicherheit-und-umwelt/melde-und-zivilstandswesen/zivilstandsamt/heirat/lokale-daten-und-zeiten",
-      "calendar_status": "unverified",
-      "calendar_url": null,
+      "calendar_status": "booking",
+      "calendar_url": "https://stadt.winterthur.ch/services/trautermin-online-reservieren",
       "connector_group": null,
-      "public_availability_verified": false
+      "public_availability_verified": false,
+      "discovery_evidence": "Official Winterthur service confirms online venue/date booking; official reservation page references PLANYO documents; public API not verified.",
+      "checked_at": "2026-11-15",
+      "confidence": "high_for_booking_system_only",
+      "provider_hint": "Planyo (not independently confirmed as public feed)"
     },
     {
       "canonical_id": "9b3e547d-a207-5556-bb68-f35790060f9c",
