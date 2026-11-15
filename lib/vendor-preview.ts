@@ -28,6 +28,7 @@ export const unicoProvider = {
   phone: "+41 79 477 10 00",
   email: "info@unicofloristik.ch",
   websiteUrl: "https://www.unicofloristik.ch/",
+  instagram: "https://www.instagram.com/unico_florales_design_gmbh/",
   images: [
     {
       src: "/vendors/unico/hochzeitsfloristik-tisch.png",

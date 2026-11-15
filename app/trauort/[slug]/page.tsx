@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { vendorText } from "@/lib/vendor-copy";
 import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
 import { VenueGallery } from "@/components/VenueGallery";
@@ -149,6 +150,7 @@ export default async function CeremonyVenueDetailPage({ params }: Props) {
           <div className="mt-6 flex flex-wrap gap-3">
             {office ? <Link href={withLocalePath(`/zivilstandsamt/${office.slug}`, locale)} className="focus-ring inline-flex rounded-lg bg-sage px-4 py-2 text-sm font-semibold text-white">{repairText(office.name)}</Link> : null}
             <FavoriteButton venueId={canonicalId} venueSlug={venue.slug} labels={{ add: t("favorite.add"), remove: t("favorite.remove"), saved: t("favorite.saved") }} />
+            <Link href={`${withLocalePath("/anbieter-finden", locale)}?venue=${encodeURIComponent(canonicalId)}`} className="focus-ring self-center text-sage underline">{vendorText(locale, "directory")}</Link>
           </div>
         </div>
       </section>

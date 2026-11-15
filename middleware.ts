@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { defaultLocale, isLocale } from "@/lib/i18n";
+import { defaultLocale, isLocale, isLocalizedContentPath, withLocalePath } from "@/lib/i18n";
 
 const adminSessionCookie = "admin_session";
 
@@ -57,8 +57,14 @@ export async function middleware(request: NextRequest) {
 
   const url = request.nextUrl.clone();
   const localizedSection = segments[1];
+  const vendorRoute = ["anbieter-finden", "anbieter", "merkliste"].includes(localizedSection)
+    && isLocalizedContentPath(pathname);
+  if (vendorRoute && locale === defaultLocale) {
+    url.pathname = withLocalePath(pathname, locale);
+    return NextResponse.redirect(url, 308);
+  }
   const localizedRouteSupported =
-    localizedSection === "search" ||
+    vendorRoute || localizedSection === "search" ||
     localizedSection === "standesamt-finden" ||
     localizedSection === "zivilstandsamt" ||
     localizedSection === "trauort" ||

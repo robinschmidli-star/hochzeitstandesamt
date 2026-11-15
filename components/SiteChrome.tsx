@@ -37,6 +37,8 @@ export function SiteChrome({ children, initialLocale = defaultLocale }: { childr
   const t = (key: string) => dictionary[key] ?? fallback[key] ?? key;
   const nav: { href: string; label: string; disabled?: boolean }[] = [
     { href: "/", label: t("nav.registries") },
+    { href: "/anbieter-finden", label: t("nav.venues") },
+    { href: "/merkliste", label: t("nav.shortlist") },
     { href: "/ratgeber", label: t("nav.guides") },
     { href: "/kontakt", label: t("nav.contact") }
   ];

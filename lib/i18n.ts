@@ -63,6 +63,11 @@ export function isLocalizedContentPath(path: string) {
     normalized === "/search" ||
     normalized === "/standesamt-finden" ||
     normalized === "/ratgeber" ||
+    normalized === "/anbieter-finden" ||
+    normalized === "/anbieter/floristik" ||
+    normalized === "/anbieter/floristik/unico-florales-design" ||
+    /^\/anbieter\/profil\/[^/]+$/.test(normalized) ||
+    normalized === "/merkliste" ||
     normalized.startsWith("/trauort/") ||
     normalized.startsWith("/zivilstandsamt/")
   );
