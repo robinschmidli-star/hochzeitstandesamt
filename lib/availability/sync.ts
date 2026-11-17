@@ -1,8 +1,8 @@
-import { availabilityPrisma } from "@/lib/availability/prisma";
-import { getAvailabilityConnector } from "./connectors";
+import { getAvailabilityPrisma } from "@/lib/availability/prisma";
+import { AvailabilitySourceError, getAvailabilityConnector } from "./connectors";
 import type { AvailabilitySourceRecord, NormalizedAvailabilitySlot } from "./types";
 
-const SOURCE_TIMEOUT_MS = 12_000;
+const SOURCE_TIMEOUT_MS = 25_000;
 const CONCURRENCY = 5;
 
 function slotSignature(slot: {
@@ -34,7 +34,7 @@ function normalizedSignature(slot: NormalizedAvailabilitySlot) {
   });
 }
 
-function isDue(lastCheckedAt: Date | null, frequencyMinutes: number, now: Date) {
+export function isAvailabilitySourceDue(lastCheckedAt: Date | null, frequencyMinutes: number, now: Date) {
   if (!lastCheckedAt) return true;
   // Allow one minute of cron scheduling jitter so a daily run does not skip a
   // source checked a few milliseconds later on the previous day.
@@ -42,6 +42,7 @@ function isDue(lastCheckedAt: Date | null, frequencyMinutes: number, now: Date) 
 }
 
 async function syncSource(source: AvailabilitySourceRecord) {
+  const availabilityPrisma = getAvailabilityPrisma();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), SOURCE_TIMEOUT_MS);
   const checkedAt = new Date();
@@ -91,7 +92,8 @@ async function syncSource(source: AvailabilitySourceRecord) {
 
     return { sourceId: source.id, ok: true as const, changed, slots: slots.length };
   } catch (error) {
-    const message = error instanceof Error ? error.message.slice(0, 1000) : "Unknown availability sync error";
+    const message = controller.signal.aborted ? "Availability source request timed out"
+      : error instanceof AvailabilitySourceError ? error.message : "Availability source sync failed";
     await availabilityPrisma.availabilitySource.update({
       where: { id: source.id },
       data: { lastCheckedAt: checkedAt, lastError: message },
@@ -103,10 +105,12 @@ async function syncSource(source: AvailabilitySourceRecord) {
 }
 
 export async function runAvailabilitySync() {
+  const availabilityPrisma = getAvailabilityPrisma();
   const startedAt = new Date();
   const run = await availabilityPrisma.availabilitySyncRun.create({ data: { startedAt } });
   const allActive = await availabilityPrisma.availabilitySource.findMany({ where: { active: true }, orderBy: { targetSlug: "asc" } });
-  const dueSources = allActive.filter((source) => isDue(source.lastCheckedAt, source.syncFrequencyMinutes, startedAt));
+  const dueSources = allActive.filter((source) =>
+    isAvailabilitySourceDue(source.lastCheckedAt, source.syncFrequencyMinutes, startedAt));
   const results: Awaited<ReturnType<typeof syncSource>>[] = [];
 
   for (let index = 0; index < dueSources.length; index += CONCURRENCY) {

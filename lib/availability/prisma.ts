@@ -13,13 +13,8 @@ function availabilityDatabaseUrl() {
   return url;
 }
 
-export const availabilityPrisma =
-  globalForAvailability.availabilityPrisma ??
-  new PrismaClient({
+export function getAvailabilityPrisma() {
+  return globalForAvailability.availabilityPrisma ??= new PrismaClient({
     datasourceUrl: availabilityDatabaseUrl(),
-    log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
   });
-
-if (process.env.NODE_ENV !== "production") {
-  globalForAvailability.availabilityPrisma = availabilityPrisma;
 }
