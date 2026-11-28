@@ -93,7 +93,11 @@ export async function notifyAvailabilityHealth(health: AvailabilityHealth, dryRu
   // Stable incidents share one provider idempotency key per UTC day.
   const incident = [...health.issues].sort((a, b) =>
     (a.code + (a.source ?? "")).localeCompare(b.code + (b.source ?? "")));
-  const fingerprint = createHash("sha256").update(JSON.stringify(incident)).digest("hex");
+  const payload = JSON.stringify({
+    from, to: [to], subject: "Availability monitoring requires attention",
+    text: JSON.stringify({ date: health.checkedAt.slice(0, 10), issues: incident }, null, 2),
+  });
+  const fingerprint = createHash("sha256").update(payload).digest("hex");
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -101,10 +105,7 @@ export async function notifyAvailabilityHealth(health: AvailabilityHealth, dryRu
         authorization: "Bearer " + key, "content-type": "application/json",
         "Idempotency-Key": "availability-monitor-" + health.checkedAt.slice(0, 10) + "-" + fingerprint,
       },
-      body: JSON.stringify({
-        from, to: [to], subject: "Availability monitoring requires attention",
-        text: JSON.stringify(health, null, 2),
-      }),
+      body: payload,
       signal: AbortSignal.timeout(10_000),
     });
     const result = await response.json().catch(() => null);

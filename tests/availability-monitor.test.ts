@@ -66,12 +66,14 @@ test("email alarms require explicit configuration and reuse daily idempotency ke
   }));
   let calls = 0;
   const idempotency: string[] = [];
+  const payloads: string[] = [];
   let reject = false;
   let networkFailure = false;
   t.mock.method(globalThis, "fetch", async (_url: string, options: RequestInit) => {
     calls++;
     idempotency.push((options.headers as Record<string, string>)["Idempotency-Key"]);
     const payload = JSON.parse(options.body as string);
+    payloads.push(options.body as string);
     assert.deepEqual(payload.to, ["monitor@example.test"]);
     if (networkFailure) throw new Error("private provider error");
     if (reject) return new Response('{"error":"rejected"}', { status: 500 });
@@ -91,8 +93,11 @@ test("email alarms require explicit configuration and reuse daily idempotency ke
   assert.equal(await notifyAvailabilityHealth(evaluateAvailabilityHealth(run, sources, now), false), "not_needed");
   assert.equal(calls, 0);
   assert.equal(await notifyAvailabilityHealth(unhealthy, false), "accepted");
-  assert.equal(await notifyAvailabilityHealth({ ...unhealthy, issues: [...unhealthy.issues].reverse() }, false), "accepted");
+  assert.equal(await notifyAvailabilityHealth({
+    ...unhealthy, checkedAt: "2026-11-28T05:30:00.000Z", issues: [...unhealthy.issues].reverse(),
+  }, false), "accepted");
   assert.equal(idempotency[0], idempotency[1]);
+  assert.equal(payloads[0], payloads[1]);
   reject = true;
   assert.equal(await notifyAvailabilityHealth(unhealthy, false), "failed");
   networkFailure = true;
