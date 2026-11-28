@@ -94,58 +94,92 @@ async function syncSource(source: AvailabilitySourceRecord) {
   } catch (error) {
     const message = controller.signal.aborted ? "Availability source request timed out"
       : error instanceof AvailabilitySourceError ? error.message : "Availability source sync failed";
-    await availabilityPrisma.availabilitySource.update({
-      where: { id: source.id },
-      data: { lastCheckedAt: checkedAt, lastError: message },
-    });
-    return { sourceId: source.id, ok: false as const, changed: false, slots: 0, error: message };
+    let errorRecorded = true;
+    try {
+      await availabilityPrisma.availabilitySource.update({
+        where: { id: source.id },
+        data: { lastCheckedAt: checkedAt, lastError: message },
+      });
+    } catch {
+      errorRecorded = false;
+    }
+    return { sourceId: source.id, ok: false as const, changed: false, slots: 0, error: message, errorRecorded };
   } finally {
     clearTimeout(timeout);
   }
 }
 
-export async function runAvailabilitySync() {
+async function syncBatch() {
   const availabilityPrisma = getAvailabilityPrisma();
   const startedAt = new Date();
   const run = await availabilityPrisma.availabilitySyncRun.create({ data: { startedAt } });
-  const allActive = await availabilityPrisma.availabilitySource.findMany({ where: { active: true }, orderBy: { targetSlug: "asc" } });
-  const dueSources = allActive.filter((source) =>
-    isAvailabilitySourceDue(source.lastCheckedAt, source.syncFrequencyMinutes, startedAt));
-  const results: Awaited<ReturnType<typeof syncSource>>[] = [];
+  try {
+    const allActive = await availabilityPrisma.availabilitySource.findMany({ where: { active: true }, orderBy: { targetSlug: "asc" } });
+    const dueSources = allActive.filter((source) =>
+      isAvailabilitySourceDue(source.lastCheckedAt, source.syncFrequencyMinutes, startedAt));
+    const results: Awaited<ReturnType<typeof syncSource>>[] = [];
 
-  for (let index = 0; index < dueSources.length; index += CONCURRENCY) {
-    const chunk = dueSources.slice(index, index + CONCURRENCY);
-    const chunkResults = await Promise.all(chunk.map((source) => syncSource(source as AvailabilitySourceRecord)));
-    results.push(...chunkResults);
-  }
+    for (let index = 0; index < dueSources.length; index += CONCURRENCY) {
+      const chunk = dueSources.slice(index, index + CONCURRENCY);
+      const chunkResults = await Promise.all(chunk.map((source) => syncSource(source as AvailabilitySourceRecord)));
+      results.push(...chunkResults);
+    }
 
-  const successfulSources = results.filter((result) => result.ok).length;
-  const failedSources = results.length - successfulSources;
-  const completedAt = new Date();
+    const successfulSources = results.filter((result) => result.ok).length;
+    const failedSources = results.length - successfulSources;
+    const completedAt = new Date();
 
-  await availabilityPrisma.availabilitySyncRun.update({
-    where: { id: run.id },
-    data: {
-      completedAt,
-      status: failedSources === 0 ? "success" : successfulSources === 0 && failedSources > 0 ? "failed" : "partial",
+    await availabilityPrisma.availabilitySyncRun.update({
+      where: { id: run.id },
+      data: {
+        completedAt,
+        status: failedSources === 0 ? "success" : successfulSources === 0 && failedSources > 0 ? "failed" : "partial",
+        checkedSources: results.length,
+        successfulSources,
+        failedSources,
+        metadata: {
+          activeSources: allActive.length,
+          skippedNotDue: allActive.length - dueSources.length,
+          changedSources: results.filter((result) => result.changed).length,
+        },
+      },
+    });
+
+    return {
+      runId: run.id,
+      activeSources: allActive.length,
       checkedSources: results.length,
       successfulSources,
       failedSources,
-      metadata: {
-        activeSources: allActive.length,
-        skippedNotDue: allActive.length - dueSources.length,
-        changedSources: results.filter((result) => result.changed).length,
-      },
-    },
-  });
+      changedSources: results.filter((result) => result.changed).length,
+      results,
+    };
+  } catch {
+    const failedRun = { completedAt: new Date(), status: "failed", metadata: { error: "Availability batch failed" } };
+    try {
+      await availabilityPrisma.availabilitySyncRun.update({ where: { id: run.id }, data: failedRun });
+    } catch {
+      await availabilityPrisma.availabilitySyncRun.update({ where: { id: run.id }, data: failedRun });
+    }
+    throw new Error("Availability batch failed");
+  }
+}
 
-  return {
-    runId: run.id,
-    activeSources: allActive.length,
-    checkedSources: results.length,
-    successfulSources,
-    failedSources,
-    changedSources: results.filter((result) => result.changed).length,
-    results,
-  };
+export async function runAvailabilitySync() {
+  const db = getAvailabilityPrisma();
+  // The lock transaction reserves one connection. Source writes use independent,
+  // short transactions. Transaction pooling and disconnects release this lock.
+  return db.$transaction(async (lock) => {
+    const [result] = await lock.$queryRaw<{ acquired: boolean }[]>
+      `SELECT pg_try_advisory_xact_lock(1937006964, 19) AS acquired`;
+    if (!result.acquired) {
+      return { skippedConcurrent: true, checkedSources: 0, successfulSources: 0, failedSources: 0 };
+    }
+    // Only the lock owner recovers runs left behind by terminated processes.
+    await db.availabilitySyncRun.updateMany({
+      where: { status: "running" },
+      data: { status: "failed", completedAt: new Date(), metadata: { error: "Previous sync interrupted" } },
+    });
+    return syncBatch();
+  }, { timeout: 55_000, maxWait: 2_000 });
 }

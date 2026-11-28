@@ -24,11 +24,11 @@ Stand: 15.11.2026. **Nur technische Recherche; keine produktive Anbindung.**
 ## 3. Zürich und Winterthur
 - Zürich: offizieller Online-Buchungsprozess bekannt; maschinenlesbarer öffentlicher Feed nicht nachgewiesen.
 - Winterthur: Online-Reservation bekannt; Planyo ist ein **Provider-Hinweis**, nicht die Bestätigung von API-Zugriff oder Verfügbarkeitsdaten.
-- Für beide: schriftlich um technische Schnittstelle/ICS/CSV und Nutzungsfreigabe bitten.
+- Zürich bleibt ein deaktivierter Kandidat. Winterthur ist von Kontaktaufnahme, aktiver Kalenderintegration und Planyo-Abfragen ausgeschlossen.
 
 ## 4. Implementierungsreihenfolge
 1. Bestehende Bern-HTML-Quellen produktiv weiter überwachen; Timing- und Fehlerbehandlung testen.
-2. Kontaktvorlage für Winterthur (Planyo-Key, Ressourcenzuordnung, read-only API, Rate Limits, Erlaubnis zur Veröffentlichung) und Basel (öffentlicher Feed, anonymisierte Termininformationen, Aktualisierungsintervall) erstellen; **nicht automatisch versenden**.
+2. Für Basel bleiben öffentlicher Feed, anonymisierte Termininformationen und Aktualisierungsintervall ungeklärt. Winterthur bleibt gemäss verbindlicher Stop-Regel ausgeschlossen.
 3. Erst nach offizieller Zustimmung generischen Planyo-Connector mit Mock-Tests bauen und isoliert testen.
 4. Weitere Kantone nach tatsächlichem gemeinsamen Provider gruppieren; keine Schlussfolgerung allein aus gleicher Website-Domain.
 5. Frontend darf `unknown` niemals als `available` anzeigen.
