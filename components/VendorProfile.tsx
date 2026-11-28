@@ -3,7 +3,7 @@ import { VendorLinks } from "./VendorLinks";
 import Link from "next/link";
 import { withLocalePath, type Locale } from "@/lib/i18n";
 import { vendorText } from "@/lib/vendor-copy";
-import { vendorDescription, vendorConditions, vendorServiceArea } from "@/lib/vendor-content";
+import { vendorDescription, vendorConditions, vendorServiceArea, vendorSourceCitation } from "@/lib/vendor-content";
 import { FavoriteButton } from "./FavoriteButton";
 import { type Vendor } from "@/lib/vendor-profile";
 export function VendorProfile({ vendor, locale }: { vendor: Vendor; locale: Locale }) {
@@ -18,6 +18,6 @@ export function VendorProfile({ vendor, locale }: { vendor: Vendor; locale: Loca
     </div>
     <section className="grid gap-4 rounded-xl border border-linen bg-white p-6"><h2 className="text-2xl font-semibold">{t("contact")}</h2>{vendor.locations.map(l => <p key={l.id}>{l.address ?? t("unknownAddress")}<br />{l.city}</p>)}<VendorLinks website={vendor.website} instagram={vendor.instagram} vendorId={vendor.id} locale={locale} />{vendor.phone ? <a className="focus-ring underline" href={`tel:${vendor.phone.replace(/[^+\d]/g, "")}`}>{vendor.phone}</a> : null}{vendor.email ? <a className="focus-ring underline" href={`mailto:${vendor.email}`}>{vendor.email}</a> : null}</section>
     <section className="grid gap-3"><h2 className="text-2xl font-semibold">{t("services")}</h2><p>{vendor.serviceModes.length ? vendor.serviceModes.map(m => t(m)).join(" · ") : t("modeUnknown")}</p>{vendor.serviceArea ? <p>{t("serviceArea")} · {vendorServiceArea(vendor.serviceArea, locale)}</p> : <p>{t("areaUnknown")}</p>}{vendorConditions(vendor, locale).map(c => <p key={c}>{c}</p>)}{vendor.categories.includes("styling") ? <p>{t("stylingNote")}</p> : null}<p className="text-sm text-soft-ink">{t("confirm")}</p></section>
-    <details className="rounded-xl border border-linen p-4 text-sm text-soft-ink"><summary className="focus-ring cursor-pointer">{t("sources")}</summary><ul className="mt-3 grid gap-3">{vendor.sources.map((s, i) => <li key={i}><a className="underline" data-analytics-purpose="source" href={s.url} target="_blank" rel="noopener noreferrer">{s.citation}</a> · {t("checked")} {s.checkedAt}</li>)}</ul></details>
+    <details className="rounded-xl border border-linen p-4 text-sm text-soft-ink"><summary className="focus-ring cursor-pointer">{t("sources")}</summary><ul className="mt-3 grid gap-3">{vendor.sources.map((s, i) => <li key={i}><a className="underline" data-analytics-purpose="source" href={s.url} target="_blank" rel="noopener noreferrer">{vendorSourceCitation(s.citation, locale)}</a> · {t("checked")} {s.checkedAt}</li>)}</ul></details>
   </main>;
 }
