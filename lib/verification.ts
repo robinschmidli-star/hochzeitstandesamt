@@ -13,7 +13,7 @@ export type VerificationSnapshot = { office: VerificationEntity; venues: Verific
 export type VerificationRequestView = { id: string; languageCode: "de" | "fr" | "it"; status: string; sourceType: string; sourceName: string; expiresAt: Date; venueId: string | null; snapshot: VerificationSnapshot };
 
 const globalReplica = globalThis as unknown as { verificationReplicaPool?: pg.Pool };
-function replicaPool() {
+export function replicaPool() {
   const connectionString = process.env.WEB_PUBLIC_REPLICA_DATABASE_URL
     ?? process.env.PUBLIC_REPLICA_DATABASE_URL;
   if (!connectionString) {

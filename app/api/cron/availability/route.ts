@@ -1,6 +1,4 @@
 import { NextResponse } from "next/server";
-import { ensureAvailabilityMvpSources } from "@/lib/availability/mvp-sources";
-import { runAvailabilitySync } from "@/lib/availability/sync";
 
 export const maxDuration = 60;
 
@@ -10,6 +8,10 @@ export async function GET(request: Request) {
   }
 
   try {
+    const [{ ensureAvailabilityMvpSources }, { runAvailabilitySync }] = await Promise.all([
+      import("@/lib/availability/mvp-sources"),
+      import("@/lib/availability/sync"),
+    ]);
     await ensureAvailabilityMvpSources();
     const result = await runAvailabilitySync();
     return NextResponse.json({ ok: true, ...result });
