@@ -15,8 +15,8 @@ export async function GET(request: Request) {
     await ensureAvailabilityMvpSources();
     const result = await runAvailabilitySync();
     return NextResponse.json({ ok: true, ...result });
-  } catch (error) {
-    console.error("Availability cron failed", error);
+  } catch {
+    console.error("Availability cron failed");
     return NextResponse.json({ ok: false, error: "Availability sync failed" }, { status: 500 });
   }
 }

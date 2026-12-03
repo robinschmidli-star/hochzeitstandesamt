@@ -21,7 +21,7 @@ test("availability route loads without database URLs and keeps authorization and
     }));
     assert.equal(authorized.status, 500);
     assert.deepEqual(await authorized.json(), { ok: false, error: "Availability sync failed" });
-    assert.match(String(errors[0]?.[1]), /AVAILABILITY_DATABASE_URL is required/);
+    assert.deepEqual(errors, [["Availability cron failed"]]);
     delete process.env.CRON_SECRET;
     const response = await GET(new Request("https://example.test/api/cron/availability", {
       headers: { authorization: "Bearer availability-test-secret" },

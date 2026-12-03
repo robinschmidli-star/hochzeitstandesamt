@@ -49,3 +49,44 @@ test("deduplicates a date and keeps explicit status over unknown", () => {
   assert.equal(slots.length, 1);
   assert.equal(slots[0].status, "unavailable");
 });
+
+test("Spiez keeps explicit years and unmarked dates in separate year sections", () => {
+  const slots = parseGermanPublishedDates(
+    '<h2 data-testid="accordion-title">Termine 2026</h2><ul><li>27. November 2026</li></ul>' +
+    '<h2 data-testid="accordion-title">Termine 2027</h2><ul><li>05. Februar&nbsp;(ausgebucht)</li><li>23. Juli</li></ul>' +
+    '<h2>Anreise und Barrierefreiheit</h2><p>06. August (frei)</p>',
+  );
+  assert.deepEqual(slots.map(slot => [slot.externalKey, slot.status, slot.precision]), [
+    ["2026-11-27", "unknown", "published_wedding_day"],
+    ["2027-02-05", "unavailable", "published_wedding_day"],
+    ["2027-07-23", "unknown", "published_wedding_day"],
+  ]);
+});
+
+test("Oberhofen scopes status and times to a single published day", () => {
+  const slots = parseGermanPublishedDates(`
+    <h2>Termine 2027</h2><ul>
+      <li>13. August (10:00-13:00 Uhr)&nbsp;<strong>(ausgebucht)</strong></li>
+      <li>24. September&nbsp;(ausgebucht)</li>
+      <li>08. Oktober</li><li>15. Oktober</li>
+    </ul><p>Freie Termine telefonisch erfragen.</p>
+  `);
+  assert.deepEqual(slots.map(slot => [slot.externalKey, slot.status, slot.startAt]), [
+    ["2027-08-13", "unavailable", undefined],
+    ["2027-09-24", "unavailable", undefined],
+    ["2027-10-08", "unknown", undefined],
+    ["2027-10-15", "unknown", undefined],
+  ]);
+});
+
+test("skips ranges, invalid dates and dates outside the heading year", () => {
+  const slots = parseGermanPublishedDates(`
+    <h2>Termine 2027</h2><ul>
+      <li>05. Februar - 30. April jeden Freitag</li>
+      <li>29. Februar</li>
+      <li>21. Mai 2028</li>
+      <li>21. Mai – möglicherweise verfügbar</li>
+    </ul>
+  `);
+  assert.deepEqual(slots.map(slot => [slot.externalKey, slot.status]), [["2027-05-21", "unknown"]]);
+});

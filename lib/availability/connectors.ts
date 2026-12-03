@@ -22,6 +22,7 @@ const MONTHS: Record<string, number> = {
 
 function decodeHtml(value: string) {
   return value
+    .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/&nbsp;|&#160;/gi, " ")
     .replace(/&auml;|&#228;/gi, "ä")
     .replace(/&ouml;|&#246;/gi, "ö")
@@ -42,31 +43,38 @@ function isoDate(date: Date) {
 }
 
 export function parseGermanPublishedDates(html: string): NormalizedAvailabilitySlot[] {
-  const text = decodeHtml(html);
-  const sectionPattern = /(?:Trau)?termine\s+(20\d{2})([\s\S]*?)(?=(?:Trau)?termine\s+20\d{2}|Anreise|Reservation|Kosten|Kontakt|$)/gi;
-  const datePattern = /\b(0?[1-9]|[12]\d|3[01])\.?\s+(Januar|Februar|März|Maerz|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)(?:\s+(20\d{2}))?\b/gi;
+  const markup = html.replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
+  const blocks = /<(h[1-6]|li|p)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi;
+  const datePattern = /^(0?[1-9]|[12]\d|3[01])\.\s+(Januar|Februar|März|Maerz|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)(?:\s+(20\d{2}))?\b/i;
   const byDate = new Map<string, NormalizedAvailabilitySlot>();
+  let sectionYear = 0;
 
-  for (const section of text.matchAll(sectionPattern)) {
-    const sectionYear = Number(section[1]);
-    const sectionText = section[2];
-
-    const matches = [...sectionText.matchAll(datePattern)];
-    for (const [index, match] of matches.entries()) {
+  for (const [, tag, content] of markup.matchAll(blocks)) {
+    const text = decodeHtml(content);
+    if (tag.toLowerCase().startsWith("h")) {
+      sectionYear = Number(text.match(/^(?:Trau)?termine\s+(20\d{2})$/i)?.[1] ?? 0);
+      continue;
+    }
+    const match = sectionYear && text.match(datePattern);
+    if (match) {
       const day = Number(match[1]);
       const monthName = match[2].toLowerCase();
       const year = match[3] ? Number(match[3]) : sectionYear;
+      if (year !== sectionYear) continue;
       const month = MONTHS[monthName];
       if (month === undefined) continue;
 
       const date = new Date(Date.UTC(year, month, day));
       if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month || date.getUTCDate() !== day) continue;
 
-      const start = match.index ?? 0;
-      const nextStart = matches[index + 1]?.index ?? sectionText.length;
-      const context = sectionText.slice(start, nextStart).toLowerCase();
-      const unavailable = /ausgebucht|belegt|nicht verfügbar|keine freien/.test(context);
-      const explicitlyAvailable = /\bfrei\b|verfügbar|freie termine?/.test(context);
+      const statusText = text.slice(match[0].length)
+        .replace(/^\s*\(\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}\s*Uhr\)/i, "")
+        .replace(/^[\s(–—-]+|[\s)]+$/g, "")
+        .toLowerCase();
+      // A dated range is a schedule, not evidence for its first day.
+      if (/\b(?:bis|jeden|jeweils)\b|^\d{1,2}\./.test(statusText)) continue;
+      const unavailable = /^(ausgebucht|belegt|nicht verfügbar|keine freien termine)$/.test(statusText);
+      const explicitlyAvailable = /^(frei|verfügbar)$/.test(statusText);
       const dateKey = isoDate(date);
 
       const slot: NormalizedAvailabilitySlot = {
@@ -78,31 +86,46 @@ export function parseGermanPublishedDates(html: string): NormalizedAvailabilityS
       };
 
       const existing = byDate.get(dateKey);
-      if (!existing || (existing.status === "unknown" && slot.status !== "unknown")) byDate.set(dateKey, slot);
+      if (!existing || slot.status === "unavailable" || existing.status === "unknown") byDate.set(dateKey, slot);
     }
   }
 
   return [...byDate.values()].sort((a, b) => a.date.getTime() - b.date.getTime());
 }
 
+export class AvailabilitySourceError extends Error {}
+
+// The two Bern pages share the same host and its robots.txt specifies 10 seconds.
+let nextBernRequestAt = 0;
+
 const officialPublishedDatesHtmlConnector: AvailabilityConnector = {
   key: "official-published-dates-html",
   async fetch(source, signal) {
+    if (new URL(source.sourceUrl).hostname === "www.zivilstand.sid.be.ch") {
+      const now = Date.now();
+      const requestAt = Math.max(now, nextBernRequestAt);
+      nextBernRequestAt = requestAt + 10_000;
+      if (requestAt > now) {
+        const { setTimeout } = await import("node:timers/promises");
+        await setTimeout(requestAt - now, undefined, { signal });
+      }
+    }
     const response = await fetch(source.sourceUrl, {
       signal,
+      redirect: "error",
       headers: {
         accept: "text/html,application/xhtml+xml",
         "user-agent": "hochzeitstandesamt.ch availability sync (+https://www.hochzeitstandesamt.ch)",
       },
       cache: "no-store",
     });
-    if (!response.ok) throw new Error(`Source returned HTTP ${response.status}`);
+    if (!response.ok) throw new AvailabilitySourceError(`Source returned HTTP ${response.status}`);
     return response.text();
   },
   async normalize(payload) {
     const slots = parseGermanPublishedDates(payload);
     if (!slots.length) {
-      throw new Error("No published wedding dates found; source layout may have changed");
+      throw new AvailabilitySourceError("No published wedding dates found; source layout may have changed");
     }
     return slots;
   },
@@ -111,7 +134,7 @@ const officialPublishedDatesHtmlConnector: AvailabilityConnector = {
 const manualConnector: AvailabilityConnector = {
   key: "manual",
   async fetch() {
-    throw new Error("Manual availability sources are not fetched automatically");
+    throw new AvailabilitySourceError("Manual availability sources are not fetched automatically");
   },
   async normalize() {
     return [];
@@ -125,7 +148,7 @@ const connectors = new Map<string, AvailabilityConnector>([
 
 export function getAvailabilityConnector(source: AvailabilitySourceRecord) {
   const connector = connectors.get(source.connectorKey);
-  if (!connector) throw new Error(`Unknown availability connector: ${source.connectorKey}`);
+  if (!connector) throw new AvailabilitySourceError("Unknown availability connector");
   return connector;
 }
 

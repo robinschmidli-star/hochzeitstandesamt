@@ -1,4 +1,4 @@
-import { availabilityPrisma } from "@/lib/availability/prisma";
+import { getAvailabilityPrisma } from "@/lib/availability/prisma";
 
 export const availabilityMvpSources = [
   {
@@ -64,6 +64,7 @@ export const availabilityMvpSources = [
 ] as const;
 
 export async function ensureAvailabilityMvpSources() {
+  const availabilityPrisma = getAvailabilityPrisma();
   for (const source of availabilityMvpSources) {
     await availabilityPrisma.availabilitySource.upsert({
       where: {
