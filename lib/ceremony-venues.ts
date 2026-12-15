@@ -15322,7 +15322,7 @@ export const ceremonyVenues: CeremonyVenue[] = [
     "standesamt_id": "f9bd0743-8e07-57f3-8e2e-46cec9d9632a",
     "standesamt_name": "Zivilstandsamt Region Wil",
     "traulokal_name": "Wil, Baronenhaus",
-    "adresse": "Baronenhaus, Marktgasse",
+    "adresse": "Marktgasse 73",
     "ort": "Wil SG",
     "kanton": "SG",
     "beschreibung": "offizielles_traulokal",
@@ -15349,7 +15349,8 @@ export const ceremonyVenues: CeremonyVenue[] = [
     "ceremonyTimes": "",
     "indoor": null,
     "reservationRequired": null,
-    "slug": "wil-baronenhaus"
+    "slug": "wil-baronenhaus",
+    "officialConfirmed": true
   },
   {
     "canonicalId": "21d970bd-6b45-5487-a181-b836fbf2d075",
@@ -16348,7 +16349,7 @@ export const ceremonyVenues: CeremonyVenue[] = [
     "standesamt_id": "ded1f2d4-276b-5872-a89a-5b3a15c3e184",
     "standesamt_name": "Zivilstandsamt Thurgau West",
     "traulokal_name": "Kartause Ittingen",
-    "adresse": "Uesslingerstrasse 1",
+    "adresse": "Kartause Ittingen",
     "ort": "Warth",
     "kanton": "TG",
     "beschreibung": "Hochzeiten / zivile Trauungen in der Kartause Ittingen; Kartause nennt Zivilstandsamt Thurgau West als zuständig.",
@@ -16375,7 +16376,8 @@ export const ceremonyVenues: CeremonyVenue[] = [
     "ceremonyTimes": "",
     "indoor": true,
     "reservationRequired": null,
-    "slug": "kartause-ittingen"
+    "slug": "kartause-ittingen",
+    "officialConfirmed": true
   },
   {
     "canonicalId": "094cd7df-7a41-57f2-96c2-72a079e4da52",

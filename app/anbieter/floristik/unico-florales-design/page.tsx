@@ -1,3 +1,4 @@
+import { NearbyVenues } from "@/components/NearbyVenues";
 import Image from "next/image";
 import Link from "next/link";
 import { TrackOnMount } from "@/components/Analytics";
@@ -6,7 +7,7 @@ import { FavoriteButton } from "@/components/FavoriteButton";
 import { withLocalePath, hreflangForLocale } from "@/lib/i18n";
 import { loadVendorCatalog } from "@/lib/vendor-catalog";
 import { vendorLanguageIndex, vendorLocale, vendorMetadata, vendorText } from "@/lib/vendor-copy";
-import { nearbyRegistryOfficesForUnico, unicoProvider } from "@/lib/vendor-preview";
+import { unicoProvider } from "@/lib/vendor-preview";
 
 const translations: Record<string, readonly [string, string, string]> = {
   "UNICO gestaltet in Wängi individuelle Hochzeitsfloristik. Das Team stimmt Brautstrauss, Blumenschmuck für die Zeremonie und Dekoration der Festtafel auf eure Farbwelt und die Saison ab.": [
@@ -190,7 +191,6 @@ export default async function Page() {
   const vendor = vendors.find(item => item.slug === unicoProvider.slug);
   const local = (value: string) => translations[value]?.[vendorLanguageIndex(locale) - 1] ?? value;
   const t = (key: Parameters<typeof vendorText>[1]) => vendorText(locale, key);
-  const nearbyOffices = nearbyRegistryOfficesForUnico();
 
   return (
     <main data-analytics-entity-id={unicoProvider.slug} data-analytics-canton="TG" data-analytics-entity-type="vendor" data-analytics-surface="profile" className="mx-auto grid max-w-5xl gap-10 px-4 py-8 sm:px-6 sm:py-12">
@@ -248,31 +248,7 @@ export default async function Page() {
         <a className="focus-ring w-fit text-sage underline" href="mailto:info@unicofloristik.ch">info@unicofloristik.ch</a>
       </section>
 
-      <section className="rounded-xl border border-linen bg-white p-6 shadow-soft lg:p-8">
-        <h2 className="text-3xl font-semibold text-ink">{local("Standesämter in der Nähe")}</h2>
-        <p className="mt-3 max-w-3xl text-sm leading-6 text-soft-ink">
-          {local("Im Umkreis von 30 km Luftlinie ab Wängi TG. Die Distanz dient als Orientierung.")}
-        </p>
-        {nearbyOffices.length > 0 ? (
-          <div className="mt-6 grid gap-3 md:grid-cols-2">
-            {nearbyOffices.map((office) => (
-              <Link
-                key={office.slug}
-                href={withLocalePath(`/zivilstandsamt/${office.slug}`, locale)}
-                className="focus-ring rounded-xl border border-linen bg-paper p-4 transition hover:border-champagne"
-              >
-                <h3 className="font-semibold text-ink">{office.name}</h3>
-                <p className="mt-1 text-sm text-soft-ink">{office.city} / {office.canton}</p>
-                <p className="mt-3 text-sm font-semibold text-sage">{Math.round(office.distanceKm ?? 0)} km</p>
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <p className="mt-6 rounded-xl bg-paper p-4 text-sm text-soft-ink">
-            {local("Aktuell sind keine Standesämter im Umkreis von 30 km hinterlegt.")}
-          </p>
-        )}
-      </section>
+      {vendor ? <NearbyVenues vendor={vendor} locale={locale} /> : <p role="status">{t("unavailable")}</p>}
 
       <details className="rounded-xl border border-linen p-4 text-sm text-soft-ink">
         <summary className="focus-ring cursor-pointer">{t("sources")}</summary>
