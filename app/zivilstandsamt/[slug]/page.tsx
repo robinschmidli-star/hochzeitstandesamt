@@ -1,4 +1,5 @@
 ﻿import { notFound } from "next/navigation";
+import { NearbyVendors } from "@/components/NearbyVendors";
 import Link from "next/link";
 import { ChecklistForm } from "@/components/LeadForm";
 import { TrackOnMount } from "@/components/Analytics";
@@ -348,6 +349,7 @@ export default async function RegistryOfficeDetailPage({ params }: Props) {
           {t("office.marriageContract.action")}
         </Link>
       </section>
+      <NearbyVendors venueIds={officeVenues.flatMap(v => v.canonicalId ? [v.canonicalId] : [])} locale={locale} officeId={office.canonicalId || office.id} />
       <Disclaimer dictionary={dictionary} />
     </main>
   );

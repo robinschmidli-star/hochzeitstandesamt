@@ -1,3 +1,4 @@
+import { NearbyVendors } from "@/components/NearbyVendors";
 import Link from "next/link";
 import { vendorText } from "@/lib/vendor-copy";
 import { headers } from "next/headers";
@@ -154,6 +155,7 @@ export default async function CeremonyVenueDetailPage({ params }: Props) {
           </div>
         </div>
       </section>
+      <NearbyVendors venueIds={[canonicalId]} locale={locale} />
       <VenueGallery
         images={media}
         openLabel={t("gallery.open")}

@@ -4,7 +4,7 @@ import { vendorLocale, vendorMetadata, vendorText } from "@/lib/vendor-copy";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ searchParams }: { searchParams: Promise<Record<string, unknown>> }) {
   const [locale, filters] = await Promise.all([vendorLocale(), searchParams]);
-  return vendorMetadata(locale, "/anbieter-finden", vendorText(locale, "directory"), vendorText(locale, "intro"), Boolean(filters.category || filters.city || filters.venue));
+  return vendorMetadata(locale, "/anbieter-finden", vendorText(locale, "directory"), vendorText(locale, "intro"), Boolean(filters.category || filters.city || filters.venue || filters.office));
 }
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [params, locale, catalog] = await Promise.all([searchParams, vendorLocale(), loadVendorCatalog()]);

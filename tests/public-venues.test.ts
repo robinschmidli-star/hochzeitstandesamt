@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { ceremonyVenueByRouteKey, ceremonyVenuePath, dedupePublicVenues } from "../lib/public-venues";
 import { ceremonyVenues } from "../lib/ceremony-venues";
+import { canonicalVenueId } from "../lib/venue-aliases";
 import { swissRegistryOffices } from "../lib/registry-data";
 import type { CeremonyVenue } from "../lib/types.ts";
 
@@ -68,9 +69,25 @@ test("all Top 20 venues retain direct internal detail pages", () => {
 test("slug routes are canonical while UUID routes remain resolvable for redirects", () => {
   for (const item of ceremonyVenues) {
     assert.equal(ceremonyVenuePath(item), `/trauort/${item.slug}`);
-    assert.equal(ceremonyVenueByRouteKey(item.slug)?.canonicalId, item.canonicalId);
-    assert.equal(ceremonyVenueByRouteKey(item.canonicalId!)?.slug, item.slug);
+    assert.equal(ceremonyVenueByRouteKey(item.slug)?.canonicalId, canonicalVenueId(item.canonicalId!));
+    assert.equal(ceremonyVenueByRouteKey(item.canonicalId!)?.canonicalId, canonicalVenueId(item.canonicalId!));
   }
+});
+
+test("confirmed Andelfingen alias retains old slug and UUID access to its canonical venue", () => {
+  const canonical = ceremonyVenueByRouteKey("schloss-andelfingen");
+  assert.ok(canonical);
+  assert.equal(ceremonyVenueByRouteKey("schloss-andelfingen-andelfingen"), canonical);
+  assert.equal(ceremonyVenueByRouteKey("bba88098-7234-5090-9119-3c5fe9cdb1d6"), canonical);
+});
+
+test("confirmed Bülach alias retains old slug and saved UUID access", () => {
+  const canonical = ceremonyVenueByRouteKey("rathaus-saal-bulach");
+  assert.ok(canonical);
+  assert.equal(ceremonyVenueByRouteKey("rathaus-saal-bulach-bulach"), canonical);
+  assert.equal(ceremonyVenueByRouteKey("ead545f7-c641-5332-a0e1-e2d4291c8d68"), canonical);
+  assert.equal(dedupePublicVenues(ceremonyVenues).some((item) =>
+    item.canonicalId === "ead545f7-c641-5332-a0e1-e2d4291c8d68"), false);
 });
 
 test("the Château d'Aigle duplicate cannot re-enter the public canonical dataset", () => {
