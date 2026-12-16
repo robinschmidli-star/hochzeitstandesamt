@@ -30,8 +30,8 @@ async function report(request: Request, manual: boolean) {
     const [events, previousEvents, leads, previousLeads] = await Promise.all([
       prisma.analyticsEvent.findMany({ where: { occurredAt: { gte: period.from, lt: period.until } }, select }),
       prisma.analyticsEvent.findMany({ where: { occurredAt: { gte: period.previousFrom, lt: period.from } }, select }),
-      prisma.websiteLead.count({ where: { createdAt: { gte: period.from, lt: period.until } } }),
-      prisma.websiteLead.count({ where: { createdAt: { gte: period.previousFrom, lt: period.from } } })
+      prisma.websiteLead.count({ where: { leadType: { not: "shortlist_email" }, createdAt: { gte: period.from, lt: period.until } } }),
+      prisma.websiteLead.count({ where: { leadType: { not: "shortlist_email" }, createdAt: { gte: period.previousFrom, lt: period.from } } })
     ]);
     const current = aggregateWeeklyMetrics(events, leads);
     const previous = aggregateWeeklyMetrics(previousEvents, previousLeads);
@@ -64,3 +64,4 @@ async function report(request: Request, manual: boolean) {
 export async function GET(request: Request) { return report(request, false); }
 // Authenticated manual backfill uses the same query, report and mail delivery.
 export async function POST(request: Request) { return report(request, true); }
+

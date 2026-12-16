@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { useFavorites } from "@/components/useFavorites";
 import de from "@/locales/de.json";
 import en from "@/locales/en.json";
 import fr from "@/locales/fr.json";
@@ -29,6 +30,7 @@ function getLocaleFromPath(pathname: string): Locale | null {
 
 export function SiteChrome({ children, initialLocale = defaultLocale }: { children: React.ReactNode; initialLocale?: Locale }) {
   const pathname = usePathname();
+  const favorites = useFavorites();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const locale = mounted ? getLocaleFromPath(pathname) ?? initialLocale : initialLocale;
@@ -38,7 +40,7 @@ export function SiteChrome({ children, initialLocale = defaultLocale }: { childr
   const nav: { href: string; label: string; disabled?: boolean }[] = [
     { href: "/", label: t("nav.registries") },
     { href: "/anbieter-finden", label: t("nav.venues") },
-    { href: "/merkliste", label: t("nav.shortlist") },
+    { href: "/merkliste", label: `${t("nav.shortlist")} (${favorites.length})` },
     { href: "/ratgeber", label: t("nav.guides") },
     { href: "/kontakt", label: t("nav.contact") }
   ];
@@ -47,7 +49,8 @@ export function SiteChrome({ children, initialLocale = defaultLocale }: { childr
     setMounted(true);
     setMobileMenuOpen(false);
     const firstSegment = pathname.split("/").filter(Boolean)[0];
-    const savedLocale = window.localStorage.getItem("preferred-language");
+    let savedLocale: string | null = null;
+    try { savedLocale = window.localStorage.getItem("preferred-language"); } catch { /* Storage can be disabled. */ }
 
     const storedLocale = isLocale(savedLocale ?? undefined) ? savedLocale as Locale : null;
 
@@ -56,7 +59,7 @@ export function SiteChrome({ children, initialLocale = defaultLocale }: { childr
       return;
     }
 
-    window.localStorage.setItem("preferred-language", locale);
+    try { window.localStorage.setItem("preferred-language", locale); } catch { /* The page remains usable without storage. */ }
     document.documentElement.lang = locale;
   }, [locale, pathname]);
 
@@ -80,6 +83,7 @@ export function SiteChrome({ children, initialLocale = defaultLocale }: { childr
             ))}
           </nav>
           <div className="flex shrink-0 items-center gap-2">
+            <Link href={withLocalePath("/merkliste", locale)} aria-label={`${t("nav.shortlist")} (${favorites.length})`} className="focus-ring inline-flex min-h-10 items-center gap-1 rounded-full border border-linen bg-white px-2 text-sm text-sage md:hidden"><span aria-hidden="true">♡</span>{favorites.length}</Link>
             <button
               type="button"
               className="focus-ring inline-flex h-10 w-10 items-center justify-center rounded-full border border-linen bg-white text-sage shadow-soft md:hidden"
@@ -147,3 +151,4 @@ export function SiteChrome({ children, initialLocale = defaultLocale }: { childr
     </>
   );
 }
+

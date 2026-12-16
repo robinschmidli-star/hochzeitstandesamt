@@ -6,8 +6,8 @@ async function period(from:Date,to:Date,previousFrom:Date) {
   const [current,previous,leads,priorLeads]=await Promise.all([
     prisma.analyticsEvent.findMany({where:{occurredAt:{gte:from,lt:to}},select}),
     prisma.analyticsEvent.findMany({where:{occurredAt:{gte:previousFrom,lt:from}},select}),
-    prisma.websiteLead.count({where:{createdAt:{gte:from,lt:to}}}),
-    prisma.websiteLead.count({where:{createdAt:{gte:previousFrom,lt:from}}})
+    prisma.websiteLead.count({where:{leadType:{not:"shortlist_email"},createdAt:{gte:from,lt:to}}}),
+    prisma.websiteLead.count({where:{leadType:{not:"shortlist_email"},createdAt:{gte:previousFrom,lt:from}}})
   ]);
   return {current:aggregateWeeklyMetrics(current,leads),previous:aggregateWeeklyMetrics(previous,priorLeads)};
 }
@@ -21,3 +21,4 @@ export default async function AnalyticsPage() {
     <p>Messrevision 3 gilt ab tatsächlichem Deployment. Browser sind keine Personen. Historische Qualität und nicht erfasste Angaben bleiben unbekannt.</p>
   </main>;
 }
+
