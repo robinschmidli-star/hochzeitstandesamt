@@ -16,6 +16,7 @@ export function createFavoritesStore(storage: () => Pick<Storage, "getItem" | "s
       return memory[type];
     },
     all(): FavoriteRef[] { return (["venue", "vendor"] as const).flatMap(type => this.read(type).map(id => ({ type, id }))); },
+    isTemporary() { return unavailable.size > 0; },
     toggle(id: string, type: FavoriteType = "venue") {
       const ids = new Set(this.read(type)); const added = !ids.has(id); if (added) ids.add(id); else ids.delete(id);
       memory[type] = [...ids]; let persisted = false;
@@ -25,3 +26,4 @@ export function createFavoritesStore(storage: () => Pick<Storage, "getItem" | "s
   };
 }
 export const favorites = createFavoritesStore(() => localStorage);
+

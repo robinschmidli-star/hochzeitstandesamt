@@ -6,7 +6,7 @@ type Translations = readonly [string, string, string, string];
 const copy = {
   unknownMunicipality: ["Gemeinde noch nicht erfasst", "Commune non renseignée", "Comune non registrato", "Municipality not recorded"],
   nearbyVenues: ["Offizielle Trauorte in der Nähe", "Lieux de cérémonie officiels à proximité", "Luoghi ufficiali di cerimonia nelle vicinanze", "Nearby official ceremony venues"],
-  nearbyVendors: ["Anbieter in der Nähe der Trauorte", "Prestataires à proximité des lieux de cérémonie", "Fornitori vicino ai luoghi di cerimonia", "Vendors near the ceremony venues"],
+  nearbyVendors: ["Für eure Hochzeit in der Nähe", "Pour votre mariage à proximité", "Per il vostro matrimonio nelle vicinanze", "For your wedding nearby"],
   proximityNote: ["Luftlinie ab dem nächstgelegenen erfassten Geschäftsstandort. Räumliche Nähe bestätigt weder Zusammenarbeit oder Erfahrung am Trauort noch Lieferung oder Verfügbarkeit. Restaurants empfangen im eigenen Betrieb; mobile Leistungen bitte direkt abstimmen.", "Distance à vol d’oiseau depuis l’établissement répertorié le plus proche. La proximité ne confirme ni collaboration ou expérience sur place, ni livraison ou disponibilité. Les restaurants reçoivent dans leurs locaux ; convenez directement des services mobiles.", "Distanza in linea d’aria dalla sede registrata più vicina. La vicinanza non conferma collaborazioni, esperienza sul posto, consegna o disponibilità. I ristoranti accolgono nella propria sede; concordate direttamente i servizi mobili.", "Straight-line distance from the nearest recorded business location. Proximity does not confirm collaboration, experience at the venue, delivery or availability. Restaurants host at their own premises; agree mobile services directly."],
   moreVenues: ["Weitere Trauorte anzeigen", "Afficher les autres lieux", "Mostra altri luoghi", "Show more venues"],
   allNearby: ["Alle passenden Anbieter ansehen", "Voir tous les prestataires correspondants", "Vedi tutti i fornitori corrispondenti", "View all matching vendors"],
@@ -80,3 +80,4 @@ export function vendorMetadata(locale: Locale, path: string, title: string, desc
     ...(noindex ? { robots: { index: false, follow: true } } : {}),
   };
 }
+

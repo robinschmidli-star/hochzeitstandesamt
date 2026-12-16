@@ -6,7 +6,9 @@ export const actionLabels: Record<string, string> = {
   availability_clicked: "Verfügbarkeit geprüft", official_link_clicked: "Offizielle Weiterleitung (Bedeutung unbekannt)", external_link_clicked: "Externe Linkklicks",
   lead_created: "Speicherbestätigung (Browser-Tracking)", lead_started: "Anfrage begonnen", lead_submitted: "Anfrage abgesendet (Tracking)",
   vendor_impression: "Anbieteranzeigen", vendor_profile_opened: "Anbieterprofil-Aufrufe", vendor_website_clicked: "Anbieterwebsite-Klicks", vendor_contact_started: "Anbieterkontakt begonnen",
-  sponsored_impression: "Gesponserte Anzeigen", sponsored_click: "Gesponserte Klicks"
+  sponsored_impression: "Gesponserte Anzeigen", sponsored_click: "Gesponserte Klicks",
+  vendor_directory_opened: "Anbieterübersichten geöffnet", vendor_filter_used: "Anbieterfilter verwendet",
+  shortlist_opened: "Merklisten geöffnet", shortlist_email_requested: "Merklistenversand angefordert", shortlist_email_accepted: "Merklisten vom E-Mail-Dienst angenommen", shortlist_email_failed: "Merklistenversand nicht bestätigt"
 };
 export function analyticsPath(value: string) {
   if (!value.startsWith("/") || value.startsWith("//") || /[\\\u0000-\u001f]/.test(value)) return null;
@@ -19,6 +21,7 @@ export function cleanProperties(input: Record<string, unknown>) {
   const choices: Record<string, readonly string[]> = {
     language: ["de", "fr", "it", "en"], viewport_category: ["mobile", "tablet", "desktop"], contact_channel: ["website", "phone", "email", "booking"],
     link_purpose: ["contact", "booking", "website", "source", "unknown"], entity_type: ["venue", "office", "vendor"], session_scope: ["browser", "tab"],
+    filter_type: ["category", "city", "venue"],
     entry_source: ["direct", "internal", "search", "social", "referral", "unknown"]
   };
   const campaigns=(process.env.NEXT_PUBLIC_ANALYTICS_CAMPAIGN_CODES??"").split(",").filter(code=>/^[a-z0-9_-]{1,60}$/.test(code));
@@ -38,3 +41,4 @@ export function cleanProperties(input: Record<string, unknown>) {
 export function isQualifiedContact(p: Record<string, unknown>) {
   return (p.link_purpose === "contact" && ["phone", "email"].includes(String(p.contact_channel))) || (p.link_purpose === "booking" && p.contact_channel === "booking");
 }
+
