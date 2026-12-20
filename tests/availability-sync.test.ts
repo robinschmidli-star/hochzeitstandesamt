@@ -35,7 +35,7 @@ test("sync isolates source failures, preserves stale data and finalizes failed b
   let errorWriteFails = false;
   let lookupFails = false;
   let finalWriteFails = false;
-  const updates: { status: string; completedAt?: Date }[] = [];
+  const updates: { status: string; completedAt?: Date; metadata: { sourceErrors?: unknown } }[] = [];
   const replaced: string[] = [];
   const sourceUpdates: { where: { id: string }; data: Record<string, unknown> }[] = [];
   const tx = {
@@ -48,8 +48,10 @@ test("sync isolates source failures, preserves stale data and finalizes failed b
   t.mock.method(db, "$transaction", async (callback: (client: unknown) => Promise<unknown>) =>
     callback({ ...tx, $queryRaw: async () => [{ acquired }] }));
   const recovery = t.mock.method(db.availabilitySyncRun, "updateMany", async () => ({ count: 0 }));
-  t.mock.method(db.availabilitySyncRun, "create", async () => ({ id: "run" }));
-  t.mock.method(db.availabilitySyncRun, "update", async (args: { data: typeof updates[number] }) => {
+  let runNumber = 0;
+  t.mock.method(db.availabilitySyncRun, "create", async () => ({ id: `run-${++runNumber}` }));
+  t.mock.method(db.availabilitySyncRun, "update", async (args: { where: { id: string }; data: typeof updates[number] }) => {
+    assert.equal(args.where.id, `run-${runNumber}`);
     if (finalWriteFails) { finalWriteFails = false; throw new Error("transient write failure"); }
     updates.push(args.data);
     return {};
@@ -65,6 +67,12 @@ test("sync isolates source failures, preserves stale data and finalizes failed b
   });
   let failure: "http" | "parser" | "timeout" = "http";
   t.mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
+    if (url.endsWith("/wrapped")) {
+      const cause = Object.assign(new Error("private-detail"), { code: "UND_ERR_CONNECT_TIMEOUT" });
+      throw new TypeError("fetch failed: private-detail", { cause });
+    }
+    if (url.endsWith("/direct")) throw Object.assign(new Error("private-detail"), { code: "UND_ERR_CONNECT_TIMEOUT" });
+    if (url.endsWith("/unknown")) throw new TypeError("private-detail", { cause: { code: "private-detail" } });
     if (url.endsWith("/bad")) {
       if (failure === "timeout") return new Promise<Response>((_, reject) => {
         options.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
@@ -84,6 +92,9 @@ test("sync isolates source failures, preserves stale data and finalizes failed b
     assert.equal(result.failedSources, 1);
     assert.equal(updates.at(-1)?.status, "partial");
     assert.ok(updates.at(-1)?.completedAt);
+    assert.deepEqual(updates.at(-1)?.metadata.sourceErrors, [
+      { sourceId: "bad", code: failure === "timeout" ? "SOURCE_TIMEOUT" : "SOURCE_ERROR" },
+    ]);
     if (failure === "timeout") {
       assert.equal(sourceUpdates.filter(update => update.where.id === "bad").at(-1)?.data.lastError,
         "Availability source request timed out");
@@ -98,6 +109,34 @@ test("sync isolates source failures, preserves stale data and finalizes failed b
   assert.equal(partial.successfulSources, 1);
   assert.equal(partial.failedSources, 1);
   assert.equal(updates.at(-1)?.status, "partial");
+  assert.deepEqual(updates.at(-1)?.metadata.sourceErrors, [{ sourceId: "bad", code: "SOURCE_ERROR" }]);
+  errorWriteFails = false;
+
+  await t.test("keeps only safe per-source codes on the failed run after recovery", async (t) => {
+    const logs: unknown[][] = [];
+    for (const method of ["log", "warn", "error"] as const) {
+      t.mock.method(console, method, (...args: unknown[]) => { logs.push(args); });
+    }
+    sources = [source("wrapped"), source("direct"), source("unknown")];
+    const failed = await runAvailabilitySync();
+    const failedRun = updates.at(-1)!;
+    assert.equal(failedRun.status, "failed");
+    assert.equal(failed.failedSources, 3);
+    assert.doesNotMatch(JSON.stringify([failedRun, failed, sourceUpdates]), /private-detail|example\.test/);
+    assert.deepEqual(logs, []);
+
+    sources = [{ ...source("wrapped"), sourceUrl: "https://example.test/good" }];
+    const recovered = await runAvailabilitySync();
+    assert.equal(recovered.successfulSources, 1);
+    assert.equal(sourceUpdates.at(-1)?.data.lastError, null);
+    assert.equal(updates.at(-1)?.metadata.sourceErrors, undefined);
+    assert.deepEqual(failedRun.metadata.sourceErrors, [
+      { sourceId: "wrapped", code: "UND_ERR_CONNECT_TIMEOUT" },
+      { sourceId: "direct", code: "UND_ERR_CONNECT_TIMEOUT" },
+      { sourceId: "unknown", code: "SOURCE_ERROR" },
+    ]);
+  });
+
   acquired = false;
   const before = updates.length;
   const recoveries = recovery.mock.callCount();
@@ -109,10 +148,11 @@ test("sync isolates source failures, preserves stale data and finalizes failed b
   await assert.rejects(runAvailabilitySync, /Availability batch failed/);
   assert.equal(updates.at(-1)?.status, "failed");
   lookupFails = false;
-  sources = [];
+  sources = [source("wrapped")];
   finalWriteFails = true;
   await assert.rejects(runAvailabilitySync, /Availability batch failed/);
   assert.equal(updates.at(-1)?.status, "failed");
+  assert.deepEqual(updates.at(-1)?.metadata.sourceErrors, [{ sourceId: "wrapped", code: "UND_ERR_CONNECT_TIMEOUT" }]);
   t.mock.restoreAll();
   await db.$disconnect();
 });
