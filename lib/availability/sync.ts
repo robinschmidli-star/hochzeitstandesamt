@@ -41,7 +41,18 @@ export function isAvailabilitySourceDue(lastCheckedAt: Date | null, frequencyMin
   return now.getTime() - lastCheckedAt.getTime() >= Math.max(60, frequencyMinutes) * 60_000 - 60_000;
 }
 
-async function syncSource(source: AvailabilitySourceRecord) {
+type SourceFailure = { sourceId: string; code: "UND_ERR_CONNECT_TIMEOUT" | "SOURCE_TIMEOUT" | "SOURCE_ERROR" };
+
+function sourceFailureCode(error: unknown, aborted: boolean): SourceFailure["code"] {
+  if (aborted) return "SOURCE_TIMEOUT";
+  // Node fetch wraps Undici's error in TypeError.cause. Never persist arbitrary codes or messages.
+  const isConnectTimeout = (value: unknown) =>
+    typeof value === "object" && value !== null && "code" in value && value.code === "UND_ERR_CONNECT_TIMEOUT";
+  return isConnectTimeout(error) || (error instanceof Error && isConnectTimeout(error.cause))
+    ? "UND_ERR_CONNECT_TIMEOUT" : "SOURCE_ERROR";
+}
+
+async function syncSource(source: AvailabilitySourceRecord, sourceErrors: SourceFailure[]) {
   const availabilityPrisma = getAvailabilityPrisma();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), SOURCE_TIMEOUT_MS);
@@ -92,6 +103,7 @@ async function syncSource(source: AvailabilitySourceRecord) {
 
     return { sourceId: source.id, ok: true as const, changed, slots: slots.length };
   } catch (error) {
+    sourceErrors.push({ sourceId: source.id, code: sourceFailureCode(error, controller.signal.aborted) });
     const message = controller.signal.aborted ? "Availability source request timed out"
       : error instanceof AvailabilitySourceError ? error.message : "Availability source sync failed";
     let errorRecorded = true;
@@ -113,6 +125,7 @@ async function syncBatch() {
   const availabilityPrisma = getAvailabilityPrisma();
   const startedAt = new Date();
   const run = await availabilityPrisma.availabilitySyncRun.create({ data: { startedAt } });
+  const sourceErrors: SourceFailure[] = [];
   try {
     const allActive = await availabilityPrisma.availabilitySource.findMany({ where: { active: true }, orderBy: { targetSlug: "asc" } });
     const dueSources = allActive.filter((source) =>
@@ -121,7 +134,7 @@ async function syncBatch() {
 
     for (let index = 0; index < dueSources.length; index += CONCURRENCY) {
       const chunk = dueSources.slice(index, index + CONCURRENCY);
-      const chunkResults = await Promise.all(chunk.map((source) => syncSource(source as AvailabilitySourceRecord)));
+      const chunkResults = await Promise.all(chunk.map((source) => syncSource(source as AvailabilitySourceRecord, sourceErrors)));
       results.push(...chunkResults);
     }
 
@@ -141,6 +154,7 @@ async function syncBatch() {
           activeSources: allActive.length,
           skippedNotDue: allActive.length - dueSources.length,
           changedSources: results.filter((result) => result.changed).length,
+          ...(sourceErrors.length ? { sourceErrors } : {}),
         },
       },
     });
@@ -155,7 +169,10 @@ async function syncBatch() {
       results,
     };
   } catch {
-    const failedRun = { completedAt: new Date(), status: "failed", metadata: { error: "Availability batch failed" } };
+    const failedRun = {
+      completedAt: new Date(), status: "failed",
+      metadata: { error: "Availability batch failed", ...(sourceErrors.length ? { sourceErrors } : {}) },
+    };
     try {
       await availabilityPrisma.availabilitySyncRun.update({ where: { id: run.id }, data: failedRun });
     } catch {
