@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseGermanPublishedDates } from "../lib/availability/connectors";
+import { getAvailabilityConnector, parseGermanPublishedDates } from "../lib/availability/connectors";
+import { availabilityMvpSources } from "../lib/availability/mvp-sources";
+import { ceremonyVenues } from "../lib/ceremony-venues";
 
 test("parses published German wedding dates conservatively", () => {
   const slots = parseGermanPublishedDates(`
@@ -90,3 +92,28 @@ test("skips ranges, invalid dates and dates outside the heading year", () => {
   `);
   assert.deepEqual(slots.map(slot => [slot.externalKey, slot.status]), [["2027-05-21", "unknown"]]);
 });
+
+// Date facts checked against the official annual lists on 2026-12-21.
+for (const [slug, booked, unmarked, bookedKey, unknownKey] of [
+  ["schloss-jegenstorf", "17. April 2026", "09. Juli", "2026-04-17", "2027-07-09"],
+  ["schloss-burgdorf", "06. März 2026", "12. März", "2026-03-06", "2027-03-12"],
+  ["rathaus-aarberg", "28. August 2026", "09. April", "2026-08-28", "2027-04-09"],
+] as const) {
+  test(`${slug} links the official calendar to its venue and preserves unmarked days`, async () => {
+    const source = availabilityMvpSources.find(s => s.targetSlug === slug);
+    const venue = ceremonyVenues.find(v => v.slug === slug);
+    assert.ok(source?.active && venue?.canonicalId);
+    assert.equal(source.targetCanonicalId, venue.canonicalId);
+    assert.equal(source.metadata.office, venue.standesamt_name);
+    assert.equal(source.sourceUrl, venue.sourceUrl);
+    const record = { ...source, id: slug };
+    const html = `<h2>Termine 2026</h2><ul><li>${booked} (ausgebucht)</li></ul>
+      <h2>Termine 2027</h2><ul><li>${unmarked}</li></ul>
+      <h2>Reservation</h2><p>03. Dezember (frei)</p>`;
+    const slots = await getAvailabilityConnector(record).normalize(html, record);
+    assert.deepEqual(slots.map(s => [s.externalKey, s.status, s.precision]), [
+      [bookedKey, "unavailable", "published_wedding_day"],
+      [unknownKey, "unknown", "published_wedding_day"],
+    ]);
+  });
+}

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { isAvailabilitySourceDue, runAvailabilitySync } from "../lib/availability/sync";
 import { getAvailabilityPrisma } from "../lib/availability/prisma";
+import { availabilityMvpSources } from "../lib/availability/mvp-sources";
 
 test("allows a minute of daily scheduling jitter without making an immediate retry due", () => {
   const checkedAt = new Date("2026-11-15T03:00:00.500Z");
@@ -135,6 +136,37 @@ test("sync isolates source failures, preserves stale data and finalizes failed b
       { sourceId: "direct", code: "UND_ERR_CONNECT_TIMEOUT" },
       { sourceId: "unknown", code: "SOURCE_ERROR" },
     ]);
+  });
+
+  await t.test("all five Bern requests respect the crawl delay and get their own timeout", async t => {
+    const start = Date.UTC(2026, 11, 21, 3, 17);
+    t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: start });
+    sources = availabilityMvpSources.filter(s => s.active).map(s => ({ ...s, id: s.targetSlug, lastCheckedAt: null }));
+    const starts: number[] = [];
+    t.mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
+      assert.equal(new URL(url).hostname, "www.zivilstand.sid.be.ch");
+      assert.equal(options.redirect, "error");
+      starts.push(Date.now() - start);
+      if (starts.length === 5) await new Promise(resolve => setTimeout(resolve, 24_999));
+      options.signal?.throwIfAborted();
+      return new Response("<h2>Termine 2027</h2><li>09. April</li>");
+    });
+    const pending = runAvailabilitySync();
+    const flush = () => new Promise<void>(resolve => setImmediate(resolve));
+    await flush();
+    for (let n = 1; n <= 4; n++) {
+      t.mock.timers.tick(9_999);
+      await flush();
+      assert.equal(starts.length, n);
+      t.mock.timers.tick(1);
+      await flush();
+    }
+    assert.deepEqual(starts, [0, 10_000, 20_000, 30_000, 40_000]);
+    t.mock.timers.tick(24_999);
+    const result = await pending;
+    assert.equal(result.successfulSources, 5);
+    assert.equal(result.failedSources, 0);
+    assert.equal(updates.at(-1)?.metadata.sourceErrors, undefined);
   });
 
   acquired = false;

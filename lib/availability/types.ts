@@ -28,6 +28,6 @@ export type AvailabilitySourceRecord = {
 
 export interface AvailabilityConnector {
   key: string;
-  fetch(source: AvailabilitySourceRecord, signal: AbortSignal): Promise<string>;
+  fetch(source: AvailabilitySourceRecord, startRequest: () => AbortSignal): Promise<string>;
   normalize(payload: string, source: AvailabilitySourceRecord): Promise<NormalizedAvailabilitySlot[]>;
 }

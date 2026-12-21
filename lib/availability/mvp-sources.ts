@@ -1,30 +1,26 @@
 import { getAvailabilityPrisma } from "@/lib/availability/prisma";
 
+function bernVenue(targetSlug: string, office: string, targetCanonicalId: string | null = null) {
+  return {
+    targetType: "venue",
+    targetCanonicalId,
+    targetSlug,
+    providerType: "html",
+    sourceUrl: `https://www.zivilstand.sid.be.ch/de/start/heirat/externe-trauungslokale/${targetSlug}.html`,
+    connectorKey: "official-published-dates-html",
+    sourceQuality: "official_webpage",
+    active: true,
+    syncFrequencyMinutes: 1440,
+    metadata: { mvp: true, jurisdiction: "BE", office: `Zivilstandsamt ${office}` },
+  } as const;
+}
+
 export const availabilityMvpSources = [
-  {
-    targetType: "venue",
-    targetCanonicalId: null,
-    targetSlug: "schloss-spiez",
-    providerType: "html",
-    sourceUrl: "https://www.zivilstand.sid.be.ch/de/start/heirat/externe-trauungslokale/schloss-spiez.html",
-    connectorKey: "official-published-dates-html",
-    sourceQuality: "official_webpage",
-    active: true,
-    syncFrequencyMinutes: 1440,
-    metadata: { mvp: true, jurisdiction: "BE", office: "Zivilstandsamt Oberland West" },
-  },
-  {
-    targetType: "venue",
-    targetCanonicalId: null,
-    targetSlug: "schloss-oberhofen",
-    providerType: "html",
-    sourceUrl: "https://www.zivilstand.sid.be.ch/de/start/heirat/externe-trauungslokale/schloss-oberhofen.html",
-    connectorKey: "official-published-dates-html",
-    sourceQuality: "official_webpage",
-    active: true,
-    syncFrequencyMinutes: 1440,
-    metadata: { mvp: true, jurisdiction: "BE", office: "Zivilstandsamt Oberland West" },
-  },
+  bernVenue("schloss-spiez", "Oberland West"),
+  bernVenue("schloss-oberhofen", "Oberland West"),
+  bernVenue("schloss-jegenstorf", "Bern-Mittelland", "274c9242-3277-5cff-a894-77dd4f97ce25"),
+  bernVenue("schloss-burgdorf", "Emmental", "379c2af8-99f9-5baa-ae7a-cc02e2d7da84"),
+  bernVenue("rathaus-aarberg", "Seeland", "2b4df327-af62-51d0-9f4b-5f15174b7584"),
   {
     targetType: "office",
     targetCanonicalId: null,
