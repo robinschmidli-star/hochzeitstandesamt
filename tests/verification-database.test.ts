@@ -26,7 +26,7 @@ integration('actual API writes a correction atomically, retains unknowns and pre
  const f=await prisma.$queryRaw`SELECT id FROM field_verifications WHERE verification_request_id=${id}::uuid`;assert.deepEqual(f,[]);
  assert.equal((await requestByToken(token,true))?.status,'submitted');assert.equal(await requestByToken(token),null);
  assert.equal((await send(token,body)).status,409);
- assert.equal((await prisma.$queryRaw<Array<{n:bigint}>>`SELECT count(*) n FROM verification_change_proposals WHERE verification_request_id=${id}::uuid`)[0].n,1n);
+ assert.equal((await prisma.$queryRaw<Array<{n:bigint}>>`SELECT count(*) n FROM verification_change_proposals WHERE verification_request_id=${id}::uuid`)[0].n,BigInt(1));
 });
 integration('confirming edited values fails without consuming the link',async()=>{
  const {token}=await fixture();assert.equal((await send(token,{changes:{[`wedding_venue:${venue}:capacity_max`]:40},confirmAll:true})).status,400);
