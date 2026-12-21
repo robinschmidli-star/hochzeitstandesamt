@@ -29,7 +29,7 @@ export function NameSearch({ dictionary, defaultValue = "", compact = false, pat
   useEffect(() => {
     const query = value.trim();
     setActiveIndex(-1);
-    if (query.length < 2) {
+    if (!focused || query.length < 2) {
       setMatches([]);
       return;
     }
@@ -39,7 +39,7 @@ export function NameSearch({ dictionary, defaultValue = "", compact = false, pat
         const response = await fetch(`/api/name-search?q=${encodeURIComponent(query)}`, { signal: controller.signal });
         if (!response.ok) return;
         const data = await response.json() as { suggestions?: NameSearchSuggestion[] };
-        setMatches(data.suggestions ?? []);
+        setMatches((data.suggestions ?? []).filter(item => hiddenParams.mode !== "office" || item.type === "office"));
       } catch (error) {
         if (!(error instanceof DOMException && error.name === "AbortError")) setMatches([]);
       }
@@ -48,12 +48,12 @@ export function NameSearch({ dictionary, defaultValue = "", compact = false, pat
       window.clearTimeout(timeout);
       controller.abort();
     };
-  }, [value]);
+  }, [value, focused, hiddenParams.mode]);
 
   const showPanel = focused && value.trim().length >= 2;
 
   function selectSuggestion(suggestion: NameSearchSuggestion) {
-    if (!children || !formRef.current) {
+    if (!children || !formRef.current || suggestion.type === "office" && hiddenParams.mode === "venue") {
       track("search_started", { search_id: crypto.randomUUID() });
       router.push(`${pathPrefix}${suggestion.href}`);
       return;
@@ -84,7 +84,7 @@ export function NameSearch({ dictionary, defaultValue = "", compact = false, pat
   }
 
   return (
-    <form ref={formRef} action={`${pathPrefix || "/"}#results`} className="relative grid min-w-0 gap-2" role="search">
+    <form ref={formRef} onSubmit={() => setFocused(false)} action={`${pathPrefix || "/"}#results`} className="relative grid min-w-0 gap-2" role="search">
       {Object.entries(hiddenParams).map(([name, hiddenValue]) => hiddenValue && name !== "name" ? <input key={name} type="hidden" name={name} value={hiddenValue} /> : null)}
       <label htmlFor={compact ? "name-search-filter" : "name-search-home"} className="text-sm font-semibold text-ink">
         {t("nameSearch.label")}

@@ -136,3 +136,59 @@ private/no-store caching. No website production connection or production schema 
 Production release still requires explicit deployment approval. No production release
 or report email send was performed. The existing 24-hour mail idempotency limitation
 remains as documented above.
+
+## Wedding planning measurement (preview, 21 December 2026)
+
+Use the first full Zurich calendar week after a separately approved production
+release as the comparison baseline. Revision 3 stays in place. The additional
+`planning_revision = 1` distinguishes instrumented periods from missing history.
+The previous UI recorded venue toggles only. Vendor toggles and removals within
+the shortlist were invisible. Zero stored actions cannot establish zero usage.
+
+- `venue_opened` and `favorite_added` keep their venue definitions.
+  `vendor_favorite_added` is separate. `favorite_removed` now covers both
+  types and the shortlist itself. The two milestone events
+  `first_venue_favorite_added` and `second_favorite_added` mark transitions
+  to one venue or two total items. A user may cross a threshold again after
+  removal. These events are never summed with add actions.
+- `shortlist_opened`, `comparison_opened`, `related_venue_clicked`,
+  `selection_shared` (link copied), `selection_email_form_opened`,
+  `selection_email_requested`, `selection_email_accepted` and
+  `selection_email_failed` describe browser actions or observed responses.
+  A copy does not prove that a partner opened the link. No contact details,
+  link fragment, recipient list or email content belong in event properties.
+- `returning_visitor` requires an existing session and at least 30 minutes
+  of inactivity before a new session. Browser storage, tab scope without
+  Web Locks, consent settings and storage loss limit identification.
+- Count unique measured browser hashes and browser/session pairs. Use only
+  events with the planning marker, timestamp and both IDs in the new funnel.
+  Exclude internal, test, bot and suspicious traffic. Flag an entire session
+  with more than 60 page views in any 60 seconds. Pre-storage rejections
+  cannot be counted retrospectively. Legacy totals retain their prior rules.
+- Engaged sessions have two page views or a deliberate action from the
+  `engagedActions` set in `lib/planning-analytics.ts`. Divide engaged sessions
+  by all measured sessions and detail views in engaged sessions by engaged
+  sessions. No active-time median is inferred from gaps between events.
+  Browser stages divide by all measured browsers and can overlap. A threshold
+  uses the maximum local item count on page views and toggles, including
+  pre-existing or stale IDs. Only public items can be emailed.
+- Website/Instagram clicks and phone or mail link clicks on vendor profiles
+  are separate from inquiries. A `vendor_request` is a stored vendor search.
+  Marketing is opt-in. The selection endpoint never creates a WebsiteLead.
+- Server counts use the request date and the existing Alembic 0027 projection
+  `selection_emails`. Only rows with public traffic metadata qualify.
+  Contacts are distinct normalized recipient addresses, including requests
+  that later fail. Acceptance requires a provider ID. Delivery is a server-only
+  metric (`selection_email_delivered`), never a browser-supplied event.
+  The scheduled check requires the same provider ID and the explicit
+  [Resend delivery status](https://resend.com/docs/api-reference/emails/retrieve-email).
+  Acceptance rate divides by stored requests, delivery rate by acceptances.
+  A missing provider read permission, an ambiguous status or a pending check
+  cannot confirm delivery. The daily check handles up to 20 pending records.
+  Content expires after 30 days, technical records after 90. Reports outside
+  the content window omit server counts. Later confirmations can change them.
+
+Preview deliberately disables actual email and retention jobs. Before any
+production release, verify workflow permissions, the durable rate-limit table,
+the 0027 projection, Resend sender and read access, and the protected cron.
+Never use a live recipient or write synthetic events to validate this work.

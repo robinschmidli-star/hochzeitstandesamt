@@ -19,7 +19,8 @@ export async function rateLimit(
   namespace: string,
   limit: number,
   windowMs: number,
-  durable = true
+  durable = true,
+  requireDurable = false
 ) {
   const now = Date.now();
   const hash = clientKey(request);
@@ -56,11 +57,13 @@ export async function rateLimit(
         "updated_at" = NOW()
       RETURNING "count", "reset_at"
     `;
+    if (requireDurable && !rows[0]) throw new Error("Rate limit unavailable");
     if (rows[0]) {
       count = rows[0].count;
       resetAt = rows[0].reset_at.getTime();
     }
   } catch {
+    if (requireDurable) return NextResponse.json({ status: "unavailable" }, { status: 503 });
     // Development and pre-migration fallback. Production becomes durable as
     // soon as the checked-in migration is applied.
   }

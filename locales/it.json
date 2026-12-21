@@ -413,5 +413,6 @@
   "verify.nothing_selected": "Completate un dato oppure selezionate esplicitamente i dati che avete verificato.",
   "verify.out_of_scope": "La voce non appartiene a questo link. I dati inseriti rimangono disponibili. Rispondete alla nostra e-mail.",
   "verify.invalid_input": "Non è stato possibile elaborare i dati. I dati inseriti rimangono disponibili.",
-  "verify.scope_unresolved": "Dobbiamo prima correggere l’elenco precompilato dei luoghi. Rispondete direttamente alla nostra e-mail. Non occorre inserire nuovamente i dati."
+  "verify.scope_unresolved": "Dobbiamo prima correggere l’elenco precompilato dei luoghi. Rispondete direttamente alla nostra e-mail. Non occorre inserire nuovamente i dati.",
+  "verify.field.opening_hours": "Orari di apertura e periodo di validità"
 }

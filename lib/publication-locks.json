@@ -1,0 +1,24 @@
+{
+  "snapshot_at": "2026-12-20T21:22:15.273388+00:00",
+  "source": "PostgreSQL web_public_venues, reports/canonical-drift-analysis-20261220.json, remote_published=false plus Arogno publication conflict",
+  "venue_ids": [
+    "0c26ad93-1ba0-5a34-9679-c40f5a6049a9",
+    "0e1a25e3-46ae-5818-a77e-3486a0ab67da",
+    "11e2af77-110a-5f96-9291-daca945f73d5",
+    "29e0f53f-8604-5720-ba2d-71e724bd661b",
+    "47226172-45cc-5a53-9437-a2df7dffda0f",
+    "48d219b3-7edf-5ff7-8cd6-995ef0307639",
+    "4dc2a0d5-6d0a-5ce9-aa51-af153ab3a478",
+    "552d3aee-6481-5c8d-80b3-d14695aaf541",
+    "67fabcde-4e30-554a-9746-724cafdac702",
+    "7a3ccaa8-3e21-572a-98a2-48477d6d4d13",
+    "84d38021-53c9-5043-a156-6aaf52b20e97",
+    "861b4599-ef98-54b9-b3d3-e1ec5fdbb613",
+    "94b33804-4eff-5f8d-b163-a3f829ea4c12",
+    "96f69c66-5ecb-5862-b9fc-f29868c5d727",
+    "f2ffca50-765c-54a4-b909-419f28696eb2",
+    "f7bc567b-a828-5f79-aaa3-3b023fbb69c6",
+    "f9c63a70-3b59-543e-a6df-5abcc0ef092a",
+    "fe3ecfef-2c3b-5589-aca9-e85522803bcf"
+  ]
+}

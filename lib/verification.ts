@@ -1,11 +1,12 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import pg from "pg";
-import { extraVenueFields, expiryAfterDays, placeholderName, snapshotIssues } from "@/lib/verification-input";
+import { extraVenueFields, expiryAfterDays } from "@/lib/verification-input";
 import { prisma } from "@/lib/prisma";
+import { normalizeVerificationSnapshot } from "@/lib/verification-snapshot";
 import { publicReplicaPoolConfig } from "@/lib/public-replica-pg";
 
-export const officeFields = ["name", "website", "phone", "email", "booking_url", "information_url"] as const;
+export const officeFields = ["name", "website", "phone", "email", "booking_url", "information_url", "opening_hours", "notes"] as const;
 export const venueFields = ["name", "website", "phone", "email", "booking_url", "information_url", "official_ceremony_possible", "ceremony_days", "ceremony_times", "capacity_min", "capacity_max", "indoor", "outdoor", "wheelchair_accessible", "reservation_required", ...extraVenueFields] as const;
 export const coreVenueFields = ["name", "official_ceremony_possible", "ceremony_days", "capacity_max", "wheelchair_accessible", "reservation_required"] as const;
 
@@ -41,14 +42,14 @@ type SnapshotRow = { office_id: string; office_name: string; office_fields: Reco
 export async function buildOfficeSnapshot(officeId: string, onlyVenueId?: string): Promise<VerificationSnapshot | null> {
   const result = await replicaPool().query<SnapshotRow>(`
     SELECT o.id::text office_id, o.name office_name,
-      jsonb_build_object('name',o.name,'website',o.website,'phone',o.profile->>'telephone','email',o.profile->>'email','booking_url',o.profile->>'appointment_url','information_url',o.profile->>'information_url') office_fields,
+      jsonb_build_object('name',o.name,'website',o.website,'phone',o.profile->>'telephone','email',o.profile->>'email','booking_url',o.profile->>'appointment_url','information_url',COALESCE(o.profile->>'information_url',o.website),'opening_hours',COALESCE(o.profile->'opening_hours',o.profile->'oeffnungszeiten',o.profile->'offnungszeiten'),'notes',o.profile->'notes') office_fields,
       COALESCE(jsonb_agg(DISTINCT jsonb_build_object(
         'entityType','wedding_venue','id',v.id::text,'name',v.name,'fields',jsonb_build_object(
           'name',v.name,'website',v.website,'phone',v.profile->>'telephone','email',v.profile->>'email','booking_url',v.profile->>'booking_url','information_url',v.profile->>'information_url',
-          'official_ceremony_possible',v.profile->'official_ceremony_possible','ceremony_days',v.profile->'ceremony_days','ceremony_times',v.profile->'ceremony_times',
-          'capacity_min',v.profile->'capacity_min','capacity_max',v.profile->'capacity_max','indoor',v.profile->'indoor','outdoor',v.profile->'outdoor',
-          'wheelchair_accessible',v.profile->'wheelchair_accessible','reservation_required',v.profile->'reservation_required',
-          'parking',COALESCE(v.profile->'parking',v.profile->'parking_notes'),'fees',COALESCE(v.profile->'fees',v.profile->'fees_notes'),
+          'official_ceremony_possible',v.profile->'official_ceremony_possible','ceremony_days',COALESCE(v.profile->'ceremony_days',jsonb_strip_nulls(jsonb_build_object('monday',v.profile->'monday_available','tuesday',v.profile->'tuesday_available','wednesday',v.profile->'wednesday_available','thursday',v.profile->'thursday_available','friday',v.profile->'friday_available','saturday',v.profile->'saturday_available','sunday',v.profile->'sunday_available'))),'ceremony_times',COALESCE(v.profile->'ceremony_times',v.profile->'ceremony_times_raw'),
+          'capacity_min',v.profile->'capacity_min','capacity_max',COALESCE(v.profile->'capacity_max',v.profile->'max_personen',v.profile->'max_personen_raw'),'indoor',COALESCE(v.profile->'indoor',v.profile->'innenbereich'),'outdoor',COALESCE(v.profile->'outdoor',v.profile->'aussenbereich'),
+          'wheelchair_accessible',COALESCE(v.profile->'wheelchair_accessible',v.profile->'rollstuhlgangig'),'reservation_required',v.profile->'reservation_required',
+          'parking',COALESCE(v.profile->'parking',v.profile->'parkplatze',v.profile->'parking_notes'),'fees',COALESCE(v.profile->'fees',v.profile->'fees_notes'),
           'accessibility_notes',v.profile->'accessibility_notes','capacity_notes',v.profile->'capacity_notes','notes',v.profile->'notes'
         )) ) FILTER (WHERE v.id IS NOT NULL), '[]'::jsonb) venues
     FROM web_public_offices o
@@ -58,7 +59,7 @@ export async function buildOfficeSnapshot(officeId: string, onlyVenueId?: string
   `,[officeId,onlyVenueId ?? null]);
   const row = result.rows[0];
   if (!row || (onlyVenueId && !row.venues?.length)) return null;
-  return { office: { entityType: "civil_registry_office", id: row.office_id, name: row.office_name, fields: row.office_fields }, issues: snapshotIssues([{id:row.office_id,name:row.office_name,fields:row.office_fields,entityType:"civil_registry_office"}, ...(row.venues ?? [])]), venues: (row.venues ?? []).filter(venue => !placeholderName(venue.name)) };
+  return normalizeVerificationSnapshot({ office: { entityType: "civil_registry_office", id: row.office_id, name: row.office_name, fields: row.office_fields }, venues: row.venues ?? [] });
 }
 
 export async function createVerificationRequest(input: { officeId: string; venueId?: string; languageCode: "de" | "fr" | "it"; sourceType: "civil_registry_office" | "venue" | "internal"; sourceName?: string; parentRequestId?: string; days?: number; replaceExisting?: boolean }) {
@@ -93,7 +94,7 @@ export async function requestByToken(token: string, includeSubmitted = false): P
     await prisma.$executeRaw(Prisma.sql`UPDATE verification_requests SET status='expired',updated_at=now() WHERE id=${row.id}::uuid AND status='active'`);
     return null;
   }
-  return { id: row.id, languageCode: row.language_code, status: row.status, sourceType: row.source_type, sourceName: row.source_name, expiresAt: row.expires_at, venueId: row.venue_id, snapshot: { ...row.snapshot, issues: snapshotIssues([row.snapshot.office,...row.snapshot.venues]), venues: row.snapshot.venues.filter(venue => !placeholderName(venue.name)).map(venue => ({ ...venue, fields: { ...Object.fromEntries(extraVenueFields.map(field => [field, null])), ...venue.fields } })) } };
+  return { id: row.id, languageCode: row.language_code, status: row.status, sourceType: row.source_type, sourceName: row.source_name, expiresAt: row.expires_at, venueId: row.venue_id, snapshot: normalizeVerificationSnapshot(row.snapshot) };
 }
 
 export function snapshotEntities(snapshot: VerificationSnapshot) {

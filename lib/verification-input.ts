@@ -13,7 +13,10 @@ export function sameValue(a: unknown, b: unknown): boolean {
   return a === b;
 }
 export function knownValue(value: unknown): boolean {
-  return value != null && value !== '' && (typeof value !== 'object' || Object.keys(value).length > 0);
+  if (value == null || value === '') return false;
+  if (Array.isArray(value)) return value.some(knownValue);
+  if (typeof value === 'object') return Object.values(value).some(knownValue);
+  return true;
 }
 export function placeholderName(name: string): boolean {
   return /offizielle liste noch zu prüfen|noch zu (?:prüfen|recherchieren)|platzhalter|placeholder|^traulokale (?:des|der) /i.test(name);

@@ -413,5 +413,6 @@
   "verify.nothing_selected": "Bitte ergänzen Sie eine Angabe oder wählen Sie ausdrücklich aus, welche ausgefüllten Angaben Sie geprüft haben.",
   "verify.out_of_scope": "Die Eingabe gehört nicht zu diesem Prüflink. Ihre Eingaben bleiben erhalten. Bitte antworten Sie auf unsere E-Mail.",
   "verify.invalid_input": "Die Eingabe konnte nicht verarbeitet werden. Ihre Eingaben bleiben erhalten.",
-  "verify.scope_unresolved": "Die vorausgefüllte Trauortliste muss zuerst von uns bereinigt werden. Bitte antworten Sie direkt auf unsere E-Mail. Sie müssen die Daten nicht nochmals eingeben."
+  "verify.scope_unresolved": "Die vorausgefüllte Trauortliste muss zuerst von uns bereinigt werden. Bitte antworten Sie direkt auf unsere E-Mail. Sie müssen die Daten nicht nochmals eingeben.",
+  "verify.field.opening_hours": "Öffnungszeiten und zeitliche Gültigkeit"
 }

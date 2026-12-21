@@ -7,7 +7,7 @@ export function LanguageSwitcher({ currentLocale }: { currentLocale: Locale }) {
   const pathname = usePathname();
 
   const chooseLanguage = (locale: Locale) => {
-    window.localStorage.setItem("preferred-language", locale);
+    try { window.localStorage.setItem("preferred-language", locale); } catch { /* locale stays in the URL */ }
     document.documentElement.lang = locale;
     window.location.href = `${languageSwitchPath(pathname, locale)}${window.location.search}${window.location.hash}`;
   };

@@ -413,5 +413,6 @@
   "verify.nothing_selected": "Veuillez compléter une information ou sélectionner explicitement les informations que vous avez vérifiées.",
   "verify.out_of_scope": "Cette saisie ne correspond pas à ce lien. Vos saisies sont conservées. Veuillez répondre à notre e-mail.",
   "verify.invalid_input": "La saisie n’a pas pu être traitée. Vos saisies sont conservées.",
-  "verify.scope_unresolved": "Nous devons d’abord corriger la liste préremplie des lieux. Veuillez répondre directement à notre e-mail. Il est inutile de saisir à nouveau les données."
+  "verify.scope_unresolved": "Nous devons d’abord corriger la liste préremplie des lieux. Veuillez répondre directement à notre e-mail. Il est inutile de saisir à nouveau les données.",
+  "verify.field.opening_hours": "Horaires et période de validité"
 }

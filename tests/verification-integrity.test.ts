@@ -54,3 +54,30 @@ test('15-day default uses current time, including across Zurich DST',()=>{
  assert.equal(expiryAfterDays(1,new Date('2027-03-27T16:00:00Z')).toISOString(),'2027-03-28T16:00:00.000Z');
  for(const d of [0,-1,366,1.5])assert.throws(()=>expiryAfterDays(d,now));
 });
+
+test('approved legacy aliases collapse without merging unrelated same-name rooms', async()=>{
+ const {normalizeVerificationSnapshot}=await import('../lib/verification-snapshot');
+ const alias={...venue,id:'cbc51408-7a20-5b50-9c8e-accb8998343b',name:'Sust Horgen'};
+ const canonical={...venue,id:'6d97b32c-9303-5860-bca6-b71f3c2d7921',name:'Sust Horgen'};
+ const result=normalizeVerificationSnapshot({office,venues:[alias,canonical]});
+ assert.equal(result.venues.length,1);assert.equal(result.venues[0].id,canonical.id);assert.deepEqual(result.issues,[]);
+ const unrelated=normalizeVerificationSnapshot({office,venues:[venue,{...venue,id:'33333333-3333-4333-8333-333333333333'}]});
+ assert.ok(unrelated.issues?.some(i=>i.startsWith('duplicate_name:')));
+});
+test('historical non-URL hints are retained as notes, never presented as booking links', async()=>{
+ const {normalizeVerificationSnapshot}=await import('../lib/verification-snapshot');
+ const result=normalizeVerificationSnapshot({office:{...office,fields:{...office.fields,booking_url:'Onlineformular'}},venues:[venue]});
+ assert.equal(result.office.fields.booking_url,null);assert.match(String(result.office.fields.notes),/Onlineformular/);assert.deepEqual(result.issues,[]);
+});
+
+test('unknown nested schedule objects never acquire a confirmation',()=>{
+ const v={...venue,fields:{name:'Room',ceremony_days:{monday:null,tuesday:null}}};
+ const p=prepareSubmission({office,venues:[v]},null,{changes:{},confirmAll:true});
+ assert.ok(p.confirmations.every(f=>f.field!=='ceremony_days'));
+});
+test('legacy explicit booleans and numeric capacity are readable without guessing qualifiers',async()=>{
+ const {normalizeVerificationSnapshot}=await import('../lib/verification-snapshot');
+ const r=normalizeVerificationSnapshot({office,venues:[{...venue,fields:{name:venue.name,capacity_max:'30',wheelchair_accessible:'Ja',indoor:'teilweise'}}]});
+ assert.equal(r.venues[0].fields.capacity_max,30);assert.equal(r.venues[0].fields.wheelchair_accessible,true);
+ assert.equal(r.venues[0].fields.indoor,null);assert.match(String(r.venues[0].fields.notes),/teilweise/);
+});

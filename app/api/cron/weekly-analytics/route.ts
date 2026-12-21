@@ -1,5 +1,6 @@
 import { isIsolatedAnalyticsTest } from "@/lib/analytics-test-environment";
 import { NextResponse } from "next/server";
+import { selectionMetrics } from "@/lib/selection-metrics";
 import { prisma } from "@/lib/prisma";
 import { aggregateWeeklyMetrics, isWeeklyReportTime, renderWeeklyReport, weeklyReportPeriod } from "@/lib/weekly-analytics";
 
@@ -27,13 +28,14 @@ async function report(request: Request, manual: boolean) {
   if (!dryRun && (!apiKey || !fromEmail)) return NextResponse.json({ ok: false, error: !apiKey ? "RESEND_API_KEY is required" : "ANALYTICS_REPORT_FROM is required" }, { status: 503 });
   try {
     const select = { eventName: true, visitorHash: true, properties: true, path: true, sessionId: true, occurredAt: true } as const;
-    const [events, previousEvents, leads, previousLeads] = await Promise.all([
+    const [events, previousEvents, leads, previousLeads, mail] = await Promise.all([
       prisma.analyticsEvent.findMany({ where: { occurredAt: { gte: period.from, lt: period.until } }, select }),
       prisma.analyticsEvent.findMany({ where: { occurredAt: { gte: period.previousFrom, lt: period.from } }, select }),
       prisma.websiteLead.count({ where: { createdAt: { gte: period.from, lt: period.until } } }),
-      prisma.websiteLead.count({ where: { createdAt: { gte: period.previousFrom, lt: period.from } } })
+      prisma.websiteLead.count({ where: { createdAt: { gte: period.previousFrom, lt: period.from } } }),
+      selectionMetrics(period.from, period.until)
     ]);
-    const current = aggregateWeeklyMetrics(events, leads);
+    const current = aggregateWeeklyMetrics(events, leads, mail);
     const previous = aggregateWeeklyMetrics(previousEvents, previousLeads);
     const summary = { from: period.from.toISOString(), untilExclusive: period.until.toISOString(), previousFrom: period.previousFrom.toISOString(), timeZone: "Europe/Zurich", current, previous };
     const html = renderWeeklyReport({ current, previous, from: period.from, until: new Date(period.until.getTime() - 1), week: period.week, internalFilterSince: process.env.ANALYTICS_INTERNAL_FILTER_ACTIVE_SINCE });

@@ -1,9 +1,12 @@
 import { isIsolatedAnalyticsTest } from "./analytics-test-environment";
 import { analyticsPath } from "./analytics-policy";
 import { summarizeAnalytics, renderAnalyticsSummary, eventProperties, type ReportEvent } from "./analytics-summary";
+import { planningFunnel, renderPlanningFunnel } from "./planning-analytics";
+import type { SelectionMetrics } from "./selection-metrics";
 export type AnalyticsRow = ReportEvent;
 
 export type WeeklyMetrics = {
+  planning: ReturnType<typeof planningFunnel>;
   summary: ReturnType<typeof summarizeAnalytics>;
   officeViews: number;
   visitors: number;
@@ -18,7 +21,7 @@ export type WeeklyMetrics = {
   excludedVisitors: number;
 };
 
-export function aggregateWeeklyMetrics(input: AnalyticsRow[], leadCount?: number): WeeklyMetrics {
+export function aggregateWeeklyMetrics(input: AnalyticsRow[], leadCount?: number, mail?: SelectionMetrics): WeeklyMetrics {
   const isAdmin = (row: AnalyticsRow) => Boolean(row.path && analyticsPath(row.path) === null) || (!isIsolatedAnalyticsTest() && eventProperties(row).traffic_type === "test");
   const excluded = input.filter(isAdmin);
   const rows = input.filter((row) => !isAdmin(row));
@@ -40,6 +43,7 @@ export function aggregateWeeklyMetrics(input: AnalyticsRow[], leadCount?: number
     }
   }
   return {
+    planning: planningFunnel(input, mail),
     summary: summarizeAnalytics(input, isIsolatedAnalyticsTest()),
     officeViews: count("location_view"),
     visitors: new Set(rows.map((event) => event.visitorHash)).size,
@@ -47,7 +51,7 @@ export function aggregateWeeklyMetrics(input: AnalyticsRow[], leadCount?: number
     searches: summarizeAnalytics(input, isIsolatedAnalyticsTest()).metrics.find(r=>r.name==="search_started")?.actions??0,
     // Offices use location_view; never combine with venue_opened.
     venueViews: count("venue_opened"),
-    favorites: count("favorite_added"),
+    favorites: rows.filter(e => e.eventName === "favorite_added" && eventProperties(e).entity_type !== "vendor").length,
     leads: leadCount ?? 0,
     topVenues: [...venueCounts.values()].map(item => ({ name:item.name, views:item.views, browsers:item.browsers.size })).sort((a, b) => b.views - a.views || a.name.localeCompare(b.name, "de-CH")).slice(0, 5),
     topPages: [...pageCounts].map(([path, views]) => ({ path, views })).sort((a, b) => b.views - a.views || a.path.localeCompare(b.path, "de-CH")).slice(0, 10),
@@ -71,7 +75,7 @@ function metric(value: number, previous: number) { return `${number(value)} (Δ 
 export function renderWeeklyReport(input: { current: WeeklyMetrics; previous: WeeklyMetrics; from: Date; until: Date; week: number; internalFilterSince?: string }) {
   const {current:c,previous:p}=input;
   const list=(title:string,rows:{label:string;views:number}[]) => '<h2>'+title+'</h2>'+rows.map((r,i)=>'<div>'+(i+1)+'. '+escapeHtml(r.label)+' – '+number(r.views)+'</div>').join('');
-  return '<!doctype html><html><body style="font-family:Arial,sans-serif;max-width:720px;margin:auto;padding:24px">'+(isIsolatedAnalyticsTest()?'<p><strong>ISOLIERTE TESTDATEN — keine Geschäftskennzahlen</strong></p>':'')+'<h1>Hochzeitstandesamt.ch – Wochenreport KW '+input.week+'</h1><p>'+input.from.toLocaleDateString('de-CH',{timeZone:'Europe/Zurich'})+'–'+input.until.toLocaleDateString('de-CH',{timeZone:'Europe/Zurich'})+'. Datenstand: Datenbankabfrage beim Reportaufruf für diesen abgeschlossenen Ereigniszeitraum'+'</p><h2>Traffic und Vorwochenvergleich</h2><p>Browser: '+metric(c.visitors,p.visitors)+'<br>Seitenaufrufe: '+metric(c.pageViews,p.pageViews)+'<br>Seitenaufrufe pro Browser: '+(c.visitors?(c.pageViews/c.visitors).toFixed(2):'–')+'</p><h2>Aktionsvergleich</h2>'+c.summary.metrics.map(row=>{const prior=p.summary.metrics.find(r=>r.name===row.name);return '<div>'+escapeHtml(row.label)+': '+(row.measured?(prior?.measured?metric(row.actions,prior.actions):number(row.actions)+" (Vorwoche nicht erfasst)"):'nicht erfasst')+'; '+(row.measured?row.browsers:'nicht erfasst')+' Browser</div>';}).join('')+'<h2>Gespeicherte Website-Anfragen</h2><p>'+metric(c.leads,p.leads)+' Datensätze; separat vom Browser-Tracking. Enthält gespeicherte Suchabonnements. Status new bedeutet keine Bestätigung oder Qualifizierung; Tests, Spam und Duplikate sind nicht pauschal ausgeschlossen. Keine historische Funnel-Zuordnung.</p>'+renderAnalyticsSummary(c.summary)+list('Top Trauorte der Woche',c.topVenues.map(v=>({label:v.name+" ("+v.browsers+" Browser)",views:v.views})))+list('Top 10 Seiten der Woche',c.topPages.map(v=>({label:v.path,views:v.views})))+'<h2>Traffic-Qualität</h2><p>'+c.excludedEvents+' gespeicherte Verwaltungsereignisse ausgeschlossen; '+c.excludedVisitors+' ausschließlich ausgeschlossene Browser. Vor Speicherung gefilterte Ereignisse sind rückwirkend nicht messbar. Historische Browserqualität bleibt unbekannt.</p>'+(input.internalFilterSince?'<p>Interner Filter seit '+escapeHtml(input.internalFilterSince)+'</p>':'')+'<p>Messrevision 3 gilt erst ab tatsächlichem Deployment. Alte und neue Such-/Kontaktzahlen sind nicht unmittelbar vergleichbar. Nicht freigegebene Kampagnencodes und das tatsächliche Besuchsland bleiben unbekannt.</p></body></html>';
+  return '<!doctype html><html><body style="font-family:Arial,sans-serif;max-width:720px;margin:auto;padding:24px">'+(isIsolatedAnalyticsTest()?'<p><strong>ISOLIERTE TESTDATEN — keine Geschäftskennzahlen</strong></p>':'')+'<h1>Hochzeitstandesamt.ch – Wochenreport KW '+input.week+'</h1><p>'+input.from.toLocaleDateString('de-CH',{timeZone:'Europe/Zurich'})+'–'+input.until.toLocaleDateString('de-CH',{timeZone:'Europe/Zurich'})+'. Datenstand: Datenbankabfrage beim Reportaufruf für diesen abgeschlossenen Ereigniszeitraum'+'</p><h2>Traffic und Vorwochenvergleich</h2><p>Browser: '+metric(c.visitors,p.visitors)+'<br>Seitenaufrufe: '+metric(c.pageViews,p.pageViews)+'<br>Seitenaufrufe pro Browser: '+(c.visitors?(c.pageViews/c.visitors).toFixed(2):'–')+'</p><h2>Aktionsvergleich</h2>'+c.summary.metrics.map(row=>{const prior=p.summary.metrics.find(r=>r.name===row.name);return '<div>'+escapeHtml(row.label)+': '+(row.measured?(prior?.measured?metric(row.actions,prior.actions):number(row.actions)+" (Vorwoche nicht erfasst)"):'nicht erfasst')+'; '+(row.measured?row.browsers:'nicht erfasst')+' Browser</div>';}).join('')+'<h2>Gespeicherte Website-Anfragen</h2><p>'+metric(c.leads,p.leads)+' Datensätze; separat vom Browser-Tracking. Enthält gespeicherte Suchabonnements. Status new bedeutet keine Bestätigung oder Qualifizierung; Tests, Spam und Duplikate sind nicht pauschal ausgeschlossen. Keine historische Funnel-Zuordnung.</p>'+renderPlanningFunnel(c.planning)+renderAnalyticsSummary(c.summary)+list('Top Trauorte der Woche',c.topVenues.map(v=>({label:v.name+" ("+v.browsers+" Browser)",views:v.views})))+list('Top 10 Seiten der Woche',c.topPages.map(v=>({label:v.path,views:v.views})))+'<h2>Traffic-Qualität</h2><p>'+c.excludedEvents+' gespeicherte Verwaltungsereignisse ausgeschlossen; '+c.excludedVisitors+' ausschließlich ausgeschlossene Browser. Vor Speicherung gefilterte Ereignisse sind rückwirkend nicht messbar. Historische Browserqualität bleibt unbekannt.</p>'+(input.internalFilterSince?'<p>Interner Filter seit '+escapeHtml(input.internalFilterSince)+'</p>':'')+'<p>Messrevision 3 gilt erst ab tatsächlichem Deployment. Alte und neue Such-/Kontaktzahlen sind nicht unmittelbar vergleichbar. Nicht freigegebene Kampagnencodes und das tatsächliche Besuchsland bleiben unbekannt.</p></body></html>';
 }
 
 const ZURICH = "Europe/Zurich";

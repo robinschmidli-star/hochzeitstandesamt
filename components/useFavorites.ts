@@ -6,8 +6,8 @@ export function useFavorites() {
   useEffect(() => {
     const update = () => setItems(favorites.all());
     const storage = (event: StorageEvent) => { if ([favoriteStorageKey, vendorFavoriteStorageKey, null].includes(event.key)) update(); };
-    update(); window.addEventListener(favoritesChanged, update); window.addEventListener("storage", storage);
-    return () => { window.removeEventListener(favoritesChanged, update); window.removeEventListener("storage", storage); };
+    update(); window.addEventListener("pageshow", update); window.addEventListener(favoritesChanged, update); window.addEventListener("storage", storage);
+    return () => { window.removeEventListener("pageshow", update); window.removeEventListener(favoritesChanged, update); window.removeEventListener("storage", storage); };
   }, []);
   return items;
 }

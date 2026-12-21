@@ -56,3 +56,11 @@ Unit: `node --import tsx --test tests/verification.test.ts tests/verification-in
 Integration: explizite isolierte lokale PostgreSQL-Datenbank über `VERIFICATION_TEST_DATABASE_URL`, `DATABASE_URL` und `WEB_PUBLIC_REPLICA_DATABASE_URL`. Die Integrationstests verweigern fremde/produktive Hosts. Die Tests benötigen die Workflow- und Rate-Limit-Migration sowie drei minimale öffentliche Vertragstabellen. Die Laufumgebung wurde mit PGlite und dessen PostgreSQL-Socket umgesetzt; diese Testhilfen ändern keine Projektabhängigkeiten.
 
 Kein produktiver E-Mail-Versand und keine produktive Datenkorrektur wurden durch diese Arbeiten ausgeführt. Versand bleibt bis Datenbereinigung, produktivem Speichernachweis und Release blockiert.
+
+## Fortsetzung nach ausdrücklicher Produktionsfreigabe
+
+Die Freigabe für produktiven Audit, Korrekturen und Veröffentlichung wurde erteilt. Der erste Audit mit Detailausgaben wurde wegen Datenschutz in Buildlogs abgelehnt und nicht ausgeführt. Der anschliessende Audit gibt ausschliesslich PASS/FAIL aus und kann Workflow- und öffentliche Datenbank lesen. Für Horgen ist kein übermittelter Request nachgewiesen.
+
+PR #24 wurde in den Korrekturstand integriert. Die dort bereits freigegebenen Venue-Aliase werden jetzt auch für Behörden-Prüflisten verwendet. URL-Hinweise werden als Notizen erhalten. Bestehende Altwerte werden über dieselben Legacy-Felder wie die öffentliche Projektion gelesen; eindeutig bekannte Ja/Nein- und Zahlwerte werden normalisiert, unklare Werte als Notizen erhalten. Reine Null-Objekte werden nicht bestätigt.
+
+Die produktive Wartung sichert vor jeder Aktualisierung die alte und neue Prüfliste in `verification_snapshot_history`. Nur aktive, nicht widerrufene Requests ohne eingegangene Rückmeldung werden aktualisiert. Bereits eingereichte Antworten bleiben unangetastet. Ein separat gekennzeichneter interner Selbsttest prüft die echte Speicherung und Replay-Abwehr; er erzeugt keine Behördenbestätigung und wird anschliessend widerrufen, seine Vorschläge werden verworfen.

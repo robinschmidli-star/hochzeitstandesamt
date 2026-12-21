@@ -201,7 +201,7 @@ export default async function Page() {
           <h1 className="text-4xl font-semibold leading-tight sm:text-5xl">{unicoProvider.name}</h1>
           <p className="leading-7 text-soft-ink">{local(description)}</p>
           <VendorLinks website={unicoProvider.websiteUrl} instagram={unicoProvider.instagram} vendorId={unicoProvider.slug} locale={locale} />
-          {vendor && <FavoriteButton venueId={vendor.id} venueSlug={vendor.slug} entityType="vendor" labels={{ add: t("save"), remove: t("remove"), saved: t("saved") }} />}
+          {vendor && <FavoriteButton venueId={vendor.id} entityType="vendor" locale={locale} />}
           <Link className="text-sage underline" href={withLocalePath("/anbieter/floristik", locale)}>{t("floristry")}</Link>
           <Link className="text-sage underline" href={withLocalePath("/merkliste", locale)}>{t("shortlist")}</Link>
         </div>
@@ -244,8 +244,8 @@ export default async function Page() {
       <section className="grid gap-3 rounded-xl border border-linen bg-white p-6">
         <h2 className="text-2xl font-semibold">{t("contact")}</h2>
         <p>{unicoProvider.address}</p>
-        <a className="focus-ring w-fit text-sage underline" href="tel:+41794771000">+41 79 477 10 00</a>
-        <a className="focus-ring w-fit text-sage underline" href="mailto:info@unicofloristik.ch">info@unicofloristik.ch</a>
+        <a className="focus-ring w-fit text-sage underline" data-analytics-vendor-id={vendor?.id ?? unicoProvider.slug} href="tel:+41794771000">+41 79 477 10 00</a>
+        <a className="focus-ring w-fit text-sage underline" data-analytics-vendor-id={vendor?.id ?? unicoProvider.slug} href="mailto:info@unicofloristik.ch">info@unicofloristik.ch</a>
       </section>
 
       {vendor ? <NearbyVenues vendor={vendor} locale={locale} /> : <p role="status">{t("unavailable")}</p>}

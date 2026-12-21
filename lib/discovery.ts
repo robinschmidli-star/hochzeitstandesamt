@@ -2,7 +2,7 @@ import type { SearchParams } from "@/lib/search-experience";
 
 export type RawSearchParams = Record<string, string | string[] | undefined>;
 
-const searchKeys = ["name", "location", "radius", "canton", "month", "year", "date", "weekday", "tag", "saturdayOnly", "elopement", "wheelchair", "parking", "evening", "outdoor", "onlineBooking", "multipleVenues", "maxGuests", "postalCode", "dateStart", "dateEnd", "preferredWeekdays", "submitted", "page"] as const satisfies readonly (keyof SearchParams)[];
+const searchKeys = ["mode", "name", "location", "radius", "canton", "month", "year", "date", "weekday", "tag", "saturdayOnly", "elopement", "wheelchair", "parking", "evening", "outdoor", "onlineBooking", "multipleVenues", "maxGuests", "postalCode", "dateStart", "dateEnd", "preferredWeekdays", "submitted", "page"] as const satisfies readonly (keyof SearchParams)[];
 
 export function parseSearchParams(raw: RawSearchParams): SearchParams {
   const params: SearchParams = {};
@@ -17,7 +17,7 @@ export function parseSearchParams(raw: RawSearchParams): SearchParams {
 }
 
 export function hasActiveSearch(params: SearchParams) {
-  return Object.entries(params).some(([key, value]) => Boolean(value) && !["radius", "page"].includes(key));
+  return Object.entries(params).some(([key, value]) => Boolean(value) && !["radius", "page", "mode"].includes(key));
 }
 
 // URL parameters are the sole persisted search state. Changing filters resets paging.
