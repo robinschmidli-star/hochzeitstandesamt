@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { createVerificationRequest } from "@/lib/verification";
-import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -62,19 +61,12 @@ export async function POST(request: Request) {
   // error instead of aborting the complete batch.
   const worker = async (item: BatchItem) => {
     try {
-      if (replaceExisting) {
-        await prisma.$executeRaw`
-          UPDATE verification_requests
-          SET status='revoked', revoked_at=now(), updated_at=now()
-          WHERE office_id=${item.officeId}::uuid AND venue_id IS NULL
-            AND status='active' AND revoked_at IS NULL
-        `;
-      }
       const result = await createVerificationRequest({
         officeId: item.officeId,
         languageCode: item.language as "de" | "fr" | "it",
         sourceType: "civil_registry_office",
         days,
+        replaceExisting,
       });
       results.push({ officeId: item.officeId, language: item.language, id: result.id, url: `${origin}/verify/${result.token}`, expiresAt: result.expiresAt });
     } catch (error) {
