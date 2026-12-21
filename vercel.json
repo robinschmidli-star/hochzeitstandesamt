@@ -1,9 +1,25 @@
 {
-  "buildCommand": "npm run build",
+  "buildCommand": "node release-check.mjs && npm run build",
   "crons": [
-    { "path": "/api/cron/availability", "schedule": "17 3 * * *" },
-    { "path": "/api/cron/availability-monitor", "schedule": "30 4 * * *" },
-    { "path": "/api/cron/weekly-analytics", "schedule": "0 5 * * 1" },
-    { "path": "/api/cron/weekly-analytics", "schedule": "0 6 * * 1" }
+    {
+      "path": "/api/cron/selection-retention",
+      "schedule": "43 3 * * *"
+    },
+    {
+      "path": "/api/cron/availability",
+      "schedule": "17 3 * * *"
+    },
+    {
+      "path": "/api/cron/availability-monitor",
+      "schedule": "30 4 * * *"
+    },
+    {
+      "path": "/api/cron/weekly-analytics",
+      "schedule": "0 5 * * 1"
+    },
+    {
+      "path": "/api/cron/weekly-analytics",
+      "schedule": "0 6 * * 1"
+    }
   ]
 }

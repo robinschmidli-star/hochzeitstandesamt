@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { planningText } from "@/lib/planning-copy";
+import { isLocale } from "@/lib/i18n";
 import { NameSearch } from "@/components/NameSearch";
 import { SearchDateFields } from "@/components/SearchDateFields";
 import { repairText, type SearchParams } from "@/lib/search-experience";
@@ -7,6 +10,9 @@ import type { Dictionary } from "@/lib/i18n";
 export function HomeHeroSearchClient({ dictionary, pathPrefix = "", params = {} }: { dictionary: Dictionary; pathPrefix?: string; params?: SearchParams }) {
   const t = (key: string) => dictionary[key] ?? key;
   const inputClass = "focus-ring h-12 min-w-0 w-full rounded-lg border border-linen bg-white px-3 text-soft-ink";
+  const language = pathPrefix.slice(1);
+  const locale = isLocale(language) ? language : "de";
+  const office = params.mode === "office";
   const advanced = ["radius", "weekday", "tag", "parking", "evening", "onlineBooking", "multipleVenues", "postalCode", "preferredWeekdays"] as const;
   const visibleQuickFilters = [
     ["saturdayOnly", "true", "results.saturdayOnly"],
@@ -22,9 +28,23 @@ export function HomeHeroSearchClient({ dictionary, pathPrefix = "", params = {} 
   ] as const;
 
   return (
-    <section className="mt-4 min-w-0 rounded-2xl bg-white p-4 shadow-soft sm:p-5">
-      <h2 className="mb-3 text-xl font-semibold text-ink">{t("homeSearch.title")}</h2>
-      <NameSearch key={JSON.stringify(params)} dictionary={dictionary} pathPrefix={pathPrefix} defaultValue={params.name} hiddenParams={{ submitted: "1" }} quickFilters={
+    <section id="discover" className="mt-5 min-w-0 scroll-mt-24 rounded-2xl bg-white p-4 shadow-soft sm:p-5">
+      <div className="mb-4 grid gap-2 sm:grid-cols-2">
+        {(["venue", "office"] as const).map(mode => {
+          const active = (mode === "office") === office;
+          return <Link key={mode} href={`${pathPrefix || "/"}?mode=${mode}#discover`} aria-current={active ? "page" : undefined}
+            className={`focus-ring flex min-h-12 items-center justify-center rounded-xl border px-3 py-2 text-center font-semibold ${active ? "border-sage bg-sage text-white" : "border-sage/30 text-sage hover:bg-paper"}`}>
+            {planningText(locale, mode === "office" ? "office" : "find")}
+          </Link>;
+        })}
+      </div>
+      {office ? <>
+        <p className="mb-3 text-sm text-soft-ink">{planningText(locale, "officeHint")}</p>
+        <NameSearch dictionary={{ ...dictionary, "nameSearch.label": planningText(locale, "officeQuery"),
+          "nameSearch.placeholder": planningText(locale, "officeExample"), "nameSearch.help": "" }}
+          pathPrefix={pathPrefix} defaultValue={params.name} hiddenParams={{ submitted: "1", mode: "office" }} />
+      </> : <>
+      <NameSearch key={JSON.stringify(params)} dictionary={dictionary} pathPrefix={pathPrefix} defaultValue={params.name} hiddenParams={{ submitted: "1", mode: "venue" }} quickFilters={
         <div key="filters" className="grid gap-3">
           <div className="flex flex-wrap gap-2">
             {visibleQuickFilters.map(([name, value, label]) => (
@@ -93,6 +113,8 @@ export function HomeHeroSearchClient({ dictionary, pathPrefix = "", params = {} 
           </label>
         </>} />
       </NameSearch>
+      <p className="mt-2 text-xs text-soft-ink">♡ {planningText(locale, "add")} · {planningText(locale, "account")}</p>
+      </>}
     </section>
   );
 }

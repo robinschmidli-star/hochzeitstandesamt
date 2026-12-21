@@ -13,7 +13,7 @@ export function VendorProfile({ vendor, locale }: { vendor: Vendor; locale: Loca
     <TrackOnMount eventName="vendor_profile_opened" properties={{ vendor_id: vendor.id }} />
     <p className="text-sm text-sage">{vendor.categories.map(c => t(c)).join(" · ")}</p><h1 className="text-4xl font-semibold">{vendor.name}</h1><p className="leading-7 text-soft-ink">{vendorDescription(vendor, locale)}</p>
     <div className="flex flex-wrap items-center gap-3">
-      <FavoriteButton venueId={vendor.id} venueSlug={vendor.slug} entityType="vendor" labels={{ add: t("save"), remove: t("remove"), saved: t("saved") }} />
+      <FavoriteButton venueId={vendor.id} entityType="vendor" locale={locale} />
       <Link href={withLocalePath("/merkliste", locale)} className="text-sage underline">{t("shortlist")}</Link>
       <Link href={withLocalePath("/anbieter-finden", locale)} className="text-sage underline">{t("directory")}</Link>
     </div>

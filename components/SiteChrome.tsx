@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useFavorites } from "./useFavorites";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import de from "@/locales/de.json";
 import en from "@/locales/en.json";
@@ -35,10 +36,10 @@ export function SiteChrome({ children, initialLocale = defaultLocale }: { childr
   const fallback = de as Dictionary;
   const dictionary = { ...fallback, ...(dictionaries[locale] ?? {}) };
   const t = (key: string) => dictionary[key] ?? fallback[key] ?? key;
+  const count = useFavorites().length;
   const nav: { href: string; label: string; disabled?: boolean }[] = [
     { href: "/", label: t("nav.registries") },
     { href: "/anbieter-finden", label: t("nav.venues") },
-    { href: "/merkliste", label: t("nav.shortlist") },
     { href: "/ratgeber", label: t("nav.guides") },
     { href: "/kontakt", label: t("nav.contact") }
   ];
@@ -47,7 +48,8 @@ export function SiteChrome({ children, initialLocale = defaultLocale }: { childr
     setMounted(true);
     setMobileMenuOpen(false);
     const firstSegment = pathname.split("/").filter(Boolean)[0];
-    const savedLocale = window.localStorage.getItem("preferred-language");
+    let savedLocale: string | null = null;
+    try { savedLocale = window.localStorage.getItem("preferred-language"); } catch { /* optional */ }
 
     const storedLocale = isLocale(savedLocale ?? undefined) ? savedLocale as Locale : null;
 
@@ -56,7 +58,7 @@ export function SiteChrome({ children, initialLocale = defaultLocale }: { childr
       return;
     }
 
-    window.localStorage.setItem("preferred-language", locale);
+    try { window.localStorage.setItem("preferred-language", locale); } catch { /* optional */ }
     document.documentElement.lang = locale;
   }, [locale, pathname]);
 
@@ -67,7 +69,7 @@ export function SiteChrome({ children, initialLocale = defaultLocale }: { childr
           <Link href={withLocalePath("/", locale)} className="min-w-0 truncate text-sm font-semibold tracking-[0] text-sage min-[360px]:text-base sm:text-lg">
             hochzeitstandesamt.ch
           </Link>
-          <nav className="hidden items-center gap-5 text-sm text-soft-ink md:flex">
+          <nav className="hidden items-center gap-5 text-sm text-soft-ink lg:flex">
             {nav.map((item) => (
               <Link
                 key={item.href}
@@ -79,10 +81,15 @@ export function SiteChrome({ children, initialLocale = defaultLocale }: { childr
               </Link>
             ))}
           </nav>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            <Link href={withLocalePath("/merkliste", locale)} aria-label={`${t("nav.shortlist")} · ${count}`}
+              className="focus-ring inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-sage/20 bg-white px-2 text-sm font-semibold text-sage sm:px-3">
+              <span aria-hidden="true" className="text-lg">{count ? "♥" : "♡"}</span>
+              <span className="hidden lg:inline">{t("nav.shortlist")} ·</span>{count}
+            </Link>
             <button
               type="button"
-              className="focus-ring inline-flex h-10 w-10 items-center justify-center rounded-full border border-linen bg-white text-sage shadow-soft md:hidden"
+              className="focus-ring inline-flex h-10 w-10 items-center justify-center rounded-full border border-linen bg-white text-sage shadow-soft lg:hidden"
               aria-label={mobileMenuOpen ? t("nav.closeMenu") : t("nav.openMenu")}
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen((open) => !open)}
@@ -98,7 +105,7 @@ export function SiteChrome({ children, initialLocale = defaultLocale }: { childr
           </div>
         </div>
         {mobileMenuOpen ? (
-          <nav className="max-h-[calc(100dvh-4rem-env(safe-area-inset-top))] overflow-y-auto border-t border-linen bg-paper px-4 py-3 shadow-soft md:hidden">
+          <nav className="max-h-[calc(100dvh-4rem-env(safe-area-inset-top))] overflow-y-auto border-t border-linen bg-paper px-4 py-3 shadow-soft lg:hidden">
             <div className="mx-auto grid max-w-7xl gap-2 text-sm text-soft-ink">
               {nav.map((item) => (
                 <Link

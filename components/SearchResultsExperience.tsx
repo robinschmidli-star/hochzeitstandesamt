@@ -3,10 +3,10 @@ import Link from "next/link";
 import { SafeMediaFrame } from "@/components/SafeMediaFrame";
 import { SearchLeadCapture } from "@/components/SearchLeadCapture";
 import { ceremonyVenueMedia, registryOfficeMedia } from "@/lib/safe-media";
-import { featuredCeremonyVenues, homepageCeremonyVenues, searchExperienceResults, repairText, type EnrichedRegistryOffice, type SearchParams } from "@/lib/search-experience";
+import { featuredCeremonyVenues, homepageCeremonyVenues, searchCeremonyVenues, searchExperienceOffices, searchExperienceResults, repairText, type EnrichedRegistryOffice, type SearchParams } from "@/lib/search-experience";
 import type { CeremonyVenue } from "@/lib/types";
 import { discoveryHref, paginateResults } from "@/lib/discovery";
-import type { Dictionary } from "@/lib/i18n";
+import { isLocale, type Dictionary } from "@/lib/i18n";
 import { ceremonyVenuePath } from "@/lib/public-venues";
 import { registryCantons } from "@/lib/registry-data";
 import { FavoriteButton } from "@/components/FavoriteButton";
@@ -19,7 +19,7 @@ export function RegistryOfficeCard({ office, dictionary, pathPrefix = "" }: { of
   return (
     <article className="grid gap-4 rounded-xl border border-linen bg-white p-4 shadow-soft sm:grid-cols-[140px_1fr]">
       <div className="flex h-36 items-center justify-center overflow-hidden rounded-lg bg-linen/70">
-        <SafeMediaFrame media={media} className="h-full w-full" crestVariant="card" />
+        <SafeMediaFrame media={media} className="h-full w-full" crestVariant="card" placeholderLabel={t("media.placeholder")} />
       </div>
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-champagne">{office.city} · {office.canton}</p>
@@ -63,12 +63,13 @@ export function RegistryOfficeCard({ office, dictionary, pathPrefix = "" }: { of
 
 export function FeaturedVenueCard({ venue, dictionary, pathPrefix = "", compact = false }: { venue: CeremonyVenue; dictionary: Dictionary; pathPrefix?: string; compact?: boolean }) {
   const media = ceremonyVenueMedia(venue);
+  const language = pathPrefix.slice(1);
   const t = (key: string) => dictionary[key] ?? key;
 
   return (
     <article className="overflow-hidden rounded-xl border border-linen bg-white shadow-soft">
       <div className={`${compact ? "h-40" : "h-52"} bg-linen/70`}>
-        <SafeMediaFrame media={media} className="h-full w-full" crestVariant="card" />
+        <SafeMediaFrame media={media} className="h-full w-full" crestVariant="card" placeholderLabel={t("media.placeholder")} />
       </div>
       <div className="p-5">
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-champagne">
@@ -84,7 +85,7 @@ export function FeaturedVenueCard({ venue, dictionary, pathPrefix = "", compact 
         {venue.standesamt_name ? <p className="mt-2 text-xs leading-5 text-soft-ink">{t("homeSearch.responsibleOffice")}: {repairText(venue.standesamt_name)}</p> : null}
         <div className="mt-4 flex flex-wrap gap-2">
           <Link href={`${pathPrefix}${ceremonyVenuePath(venue)}`} className="focus-ring inline-flex min-h-11 items-center rounded-lg bg-sage px-4 py-2 text-sm font-semibold text-white">{t("featured.details")}</Link>
-          {venue.canonicalId ? <FavoriteButton venueId={venue.canonicalId} venueSlug={venue.slug} labels={{ add: t("favorite.add"), remove: t("favorite.remove"), saved: t("favorite.saved") }} /> : null}
+          {venue.canonicalId ? <FavoriteButton venueId={venue.canonicalId} locale={isLocale(language) ? language : "de"} compact /> : null}
         </div>
       </div>
     </article>
@@ -98,8 +99,11 @@ export function SearchResults({ params, dictionary, pathPrefix = "", initial = f
   initial?: boolean;
 }) {
   const t = (key: string) => dictionary[key] ?? key;
-  const venueMode = initial || params.tag === "featured";
-  const matches = initial ? homepageCeremonyVenues() : venueMode ? featuredCeremonyVenues(params) : searchExperienceResults(params);
+  const venueMode = initial || params.mode === "venue" || params.tag === "featured";
+  const matches = initial ? homepageCeremonyVenues().filter(v => v.imageUrl?.startsWith("/venues/")).slice(0, 6)
+    : params.tag === "featured" ? featuredCeremonyVenues(params)
+    : venueMode ? searchCeremonyVenues(params)
+    : params.mode === "office" ? searchExperienceOffices(params) : searchExperienceResults(params);
   const displayMatches = matches;
   const { items, page, pageCount, total } = paginateResults<CeremonyVenue | EnrichedRegistryOffice>(displayMatches, params.page, initial ? 6 : 12);
   const selectedCanton = registryCantons.find((canton) => canton.code === params.canton);
@@ -121,13 +125,13 @@ export function SearchResults({ params, dictionary, pathPrefix = "", initial = f
         <p className="font-semibold text-ink">{t("nameSearch.noResults")}</p>
         <p className="mt-1">{t("nameSearch.noResultsHelp")}</p>
       </div> : null}
-      {initial ? <Link data-analytics-search="start" href={discoveryHref({}, { submitted: "1" }, pathPrefix)} className="focus-ring mt-5 inline-flex min-h-12 items-center rounded-lg bg-sage px-5 py-3 font-semibold text-white">{t("featured.all")}</Link> : null}
+      {initial ? <Link data-analytics-search="start" href={discoveryHref({}, { mode: "venue", submitted: "1" }, pathPrefix)} className="focus-ring mt-5 inline-flex min-h-12 items-center rounded-lg bg-sage px-5 py-3 font-semibold text-white">{t("featured.all")}</Link> : null}
       {!initial && pageCount > 1 ? <nav aria-label={t("discovery.pagination")} className="mt-6 flex flex-wrap items-center justify-between gap-3">
         {page > 1 ? <Link href={discoveryHref(params, { page: String(page - 1) }, pathPrefix)} className="focus-ring inline-flex min-h-11 items-center rounded-lg border border-linen px-4 py-2 font-semibold text-sage">{t("discovery.previous")}</Link> : <span />}
         <p className="text-sm text-soft-ink">{t("discovery.page").replace("{page}", String(page)).replace("{pages}", String(pageCount))}</p>
         {page < pageCount ? <Link href={discoveryHref(params, { page: String(page + 1) }, pathPrefix)} className="focus-ring inline-flex min-h-11 items-center rounded-lg border border-linen px-4 py-2 font-semibold text-sage">{t("discovery.next")}</Link> : <span />}
       </nav> : null}
-      {!initial && !venueMode && total > 0 ? <SearchLeadCapture params={params} dictionary={dictionary} language={pathPrefix.slice(1) || "de"} /> : null}
+      {!initial && params.tag !== "featured" && total > 0 ? <SearchLeadCapture params={params} dictionary={dictionary} language={pathPrefix.slice(1) || "de"} /> : null}
     </section>
   );
 }

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { ceremonyVenueByRouteKey, ceremonyVenuePath, dedupePublicVenues } from "../lib/public-venues";
 import { ceremonyVenues } from "../lib/ceremony-venues";
-import { canonicalVenueId } from "../lib/venue-aliases";
+import { canonicalVenueId, venueAliases } from "../lib/venue-aliases";
+import publicationLocks from "../lib/publication-locks.json";
 import { swissRegistryOffices } from "../lib/registry-data";
 import type { CeremonyVenue } from "../lib/types.ts";
 
@@ -69,8 +70,10 @@ test("all Top 20 venues retain direct internal detail pages", () => {
 test("slug routes are canonical while UUID routes remain resolvable for redirects", () => {
   for (const item of ceremonyVenues) {
     assert.equal(ceremonyVenuePath(item), `/trauort/${item.slug}`);
-    assert.equal(ceremonyVenueByRouteKey(item.slug)?.canonicalId, canonicalVenueId(item.canonicalId!));
-    assert.equal(ceremonyVenueByRouteKey(item.canonicalId!)?.canonicalId, canonicalVenueId(item.canonicalId!));
+    const target = canonicalVenueId(item.canonicalId!);
+    const expected = publicationLocks.venue_ids.includes(target) ? undefined : target;
+    assert.equal(ceremonyVenueByRouteKey(item.slug)?.canonicalId, expected);
+    assert.equal(ceremonyVenueByRouteKey(item.canonicalId!)?.canonicalId, expected);
   }
 });
 
@@ -79,6 +82,15 @@ test("confirmed Andelfingen alias retains old slug and UUID access to its canoni
   assert.ok(canonical);
   assert.equal(ceremonyVenueByRouteKey("schloss-andelfingen-andelfingen"), canonical);
   assert.equal(ceremonyVenueByRouteKey("bba88098-7234-5090-9119-3c5fe9cdb1d6"), canonical);
+});
+
+test("all approved aliases resolve directly to public destinations and retain saved UUID access", () => {
+  for (const [source, target] of Object.entries(venueAliases)) {
+    assert.notEqual(source, target);
+    assert.equal(canonicalVenueId(target), target);
+    assert.equal(ceremonyVenueByRouteKey(source)?.canonicalId, target);
+    assert.equal(ceremonyVenueByRouteKey(target)?.canonicalId, target);
+  }
 });
 
 test("confirmed Bülach alias retains old slug and saved UUID access", () => {

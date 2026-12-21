@@ -13,6 +13,7 @@ type PostalCodeEntry = {
 };
 
 export type SearchParams = {
+  mode?: string;
   submitted?: string;
   page?: string;
   postalCode?: string;
@@ -238,6 +239,54 @@ export function homepageCeremonyVenues() {
   });
 }
 
+const places = new Map<string, { lat: number; lon: number }>();
+for (const p of Object.values(postalCodeEntries).flat()) {
+  const key = normalize(p.name) + ":" + p.canton;
+  if (!places.has(key)) places.set(key, { lat: Number(p.latitude), lon: Number(p.longitude) });
+}
+function venuePlace(v: CeremonyVenue) {
+  return places.get(normalize(v.ort) + ":" + v.kanton);
+}
+
+function venueStyles(v: CeremonyVenue) {
+  const styles = new Set((v.tags ?? []).filter(tag => !["featured", "premium"].includes(tag)));
+  const name = normalize(v.traulokal_name);
+  const patterns = {
+    castle: /\b(schloss\w*|castle|chateau|castello|burg)\b/,
+    lake: /\b(see|lake|lago|lac|seeufer)\b/,
+    historic: /\b(rathaus|stadthaus|altstadt|histor\w*|muse\w*)\b/,
+    nature: /\b(park|garten|giardino|jardin|wald|forest)\b/,
+    city: /\b(stadthaus|rathaus|mairie|municipio)\b/,
+    mountains: /\b(berg\w*|alpin\w*|alp|montagne)\b/,
+    modern: /\bmodern\w*\b/, romantic: /\bromanti\w*\b/
+  };
+  for (const [key, pattern] of Object.entries(patterns)) if (pattern.test(name)) styles.add(key);
+  return styles;
+}
+
+// Postal localities are an approximation, never a claim about a specific building.
+export function relatedVenues(current: CeremonyVenue, catalog = publicCeremonyVenues) {
+  const origin = venuePlace(current), style = venueStyles(current);
+  const seen = new Set([current.canonicalId, current.slug, normalize(current.traulokal_name + " " + current.ort)]);
+  return catalog.flatMap(v => {
+    if (!v.canonicalId || v.officialConfirmed === false || !v.ort || !current.ort || !v.kanton || !current.kanton) return [];
+    const samePlace = v.kanton === current.kanton && normalize(v.ort) === normalize(current.ort);
+    const place = venuePlace(v);
+    const km = samePlace ? 0 : origin && place ? distanceKm(origin, place) : Infinity;
+    const similarStyle = [...venueStyles(v)].some(tag => style.has(tag));
+    const a = current.maxCeremonyGuests, b = v.maxCeremonyGuests;
+    const similarSize = a && b && Math.min(a, b) >= Math.max(a, b) * 0.65;
+    if (!(km <= 20) || (!samePlace && !similarStyle && !similarSize)) return [];
+    const score = (similarStyle ? 12 : 0) + (similarSize ? 9 : 0) + (hasApprovedPublicImage(v) ? 5 : 0) - km;
+    return [{ v, score }];
+  }).sort((a, b) => b.score - a.score).flatMap(({ v }) => {
+    const keys = [v.canonicalId, v.slug, normalize(v.traulokal_name + " " + v.ort)];
+    if (keys.some(key => seen.has(key))) return [];
+    keys.forEach(key => seen.add(key));
+    return [v];
+  }).slice(0, 3);
+}
+
 export function searchCeremonyVenues(params: SearchParams = {}) {
   const nameQuery = params.name?.trim() ?? "";
   const locationQuery = normalize(params.location);
@@ -246,6 +295,7 @@ export function searchCeremonyVenues(params: SearchParams = {}) {
   const weekdayField = weekday && weekday !== "any"
     ? `ceremony${weekday[0].toUpperCase()}${weekday.slice(1)}` as keyof CeremonyVenue
     : null;
+  const origin = params.mode === "venue" && params.radius ? findCoordinates(params.location || params.name) : null;
   const minimumGuests = Number(params.maxGuests);
   const preferred = preferredDays(params.preferredWeekdays);
 
@@ -253,11 +303,14 @@ export function searchCeremonyVenues(params: SearchParams = {}) {
     .filter((venue) => {
       const office = swissRegistryOffices.find((item) => item.canonicalId === venue.standesamt_id || item.id === venue.standesamt_id || item.slug === venue.standesamt_id);
       if (!office) return false;
+      if (params.mode === "venue" && params.tag && params.tag !== "featured" && !venueStyles(venue).has(params.tag)) return false;
+      if (origin && venuePlace(venue) && distanceKm(origin, venuePlace(venue)!) > Number(params.radius)) return false;
       if (!matchesPostalCode(office, params.postalCode)) return false;
       if (preferred.length && !preferred.some((day) => venue[`ceremony${day[0].toUpperCase()}${day.slice(1)}` as keyof CeremonyVenue] === true)) return false;
-      if (nameQuery && nameMatchRank(venue.traulokal_name, nameQuery, [office.name], [venue.ort, venue.adresse, office.city, office.postalCode]) === null) return false;
+      if (nameQuery && !origin && nameMatchRank(venue.traulokal_name, nameQuery, [office.name], [venue.ort, venue.adresse, office.city, office.postalCode]) === null) return false;
       if (cantonQuery && normalize(venue.kanton || office.canton) !== cantonQuery && normalize(office.cantonName) !== cantonQuery) return false;
-      if (locationQuery && !normalize([venue.ort, venue.adresse, office.city, ...office.responsibleMunicipalities].join(" ")).includes(locationQuery)) return false;
+      if (origin && !venuePlace(venue)) return false;
+      if (locationQuery && !origin && !normalize([venue.ort, venue.adresse, office.city, ...office.responsibleMunicipalities].join(" ")).includes(locationQuery)) return false;
       if (weekdayField && venue[weekdayField] !== true) return false;
       if (params.elopement === "true" && !isElopementSuitableVenue(venue)) return false;
       if (params.wheelchair === "yes" && venue.wheelchairAccessible !== true) return false;
@@ -269,7 +322,7 @@ export function searchCeremonyVenues(params: SearchParams = {}) {
       if (Number.isFinite(minimumGuests) && minimumGuests > 0 && (!venue.maxCeremonyGuests || venue.maxCeremonyGuests < minimumGuests)) return false;
       return true;
     })
-    .sort((left, right) => venueRank(left, nameQuery) - venueRank(right, nameQuery) || left.traulokal_name.localeCompare(right.traulokal_name, "de-CH"));
+    .sort((left, right) => (origin ? distanceKm(origin, venuePlace(left)!) - distanceKm(origin, venuePlace(right)!) : 0) || venueRank(left, nameQuery) - venueRank(right, nameQuery) || left.traulokal_name.localeCompare(right.traulokal_name, "de-CH"));
 }
 
 function venueRank(venue: CeremonyVenue, query: string) {
