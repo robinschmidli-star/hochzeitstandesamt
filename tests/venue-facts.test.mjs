@@ -54,3 +54,9 @@ test("ambiguous days remain visible and cannot satisfy a boolean filter", () => 
   assert.equal(list.ceremonyMonday, null);
   assert.match(venueFacts({ ceremony_days: "nach Absprache" }).ceremonyDaysNote, /nach Absprache/);
 });
+
+test("municipal qualified capacity survives public projection without inventing a maximum", () => {
+ const facts=venueFacts({capacity_notes:'20 Personen, erweiterbar für ungefähr 40–50 Personen'});
+ assert.equal(facts.maxCeremonyGuests,null);
+ assert.match(facts.capacityNote,/ungefähr 40–50/);
+});

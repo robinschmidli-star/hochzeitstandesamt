@@ -287,7 +287,7 @@ for (const row of venueRows) {
     ...(profile.official_ceremony_possible != null ? { officialConfirmed: boolean(profile.official_ceremony_possible) } : {}),
     venueUrl: text(profile.information_url || row.website || profile.website || profile.source_url_detail || old?.venueUrl),
     sourceUrl: text(profile.source_url_detail || profile.source_url || old?.sourceUrl),
-    remarks: text(profile.notes || profile.review_note || old?.remarks),
+    remarks: [...new Set([text(profile.notes || profile.review_note || old?.remarks), text(profile.fees)].filter(Boolean))].filter((value, index, values) => !values.some((other, otherIndex) => otherIndex !== index && other.includes(value))).join("; "),
     ...(beautyStatus ? { beautyStatus } : {}),
     ...(highlightLevel !== null ? { highlightLevel } : {}),
     ...(tags.length > 0 ? { tags } : {}),
