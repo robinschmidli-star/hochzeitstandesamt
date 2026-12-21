@@ -1,11 +1,11 @@
-import { ceremonyVenues } from "@/lib/ceremony-venues";
+import { publicCeremonyVenues } from "@/lib/public-venues";
 import { swissRegistryOffices } from "@/lib/registry-data";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://hochzeitstandesamt.ch";
 
 export function GET() {
   const venuesByOffice = new Map<string, string[]>();
-  for (const venue of ceremonyVenues) {
+  for (const venue of publicCeremonyVenues) {
     const venues = venuesByOffice.get(venue.standesamt_id) ?? [];
     venues.push(venue.traulokal_name);
     venuesByOffice.set(venue.standesamt_id, venues);

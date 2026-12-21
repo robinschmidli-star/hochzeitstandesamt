@@ -1,3 +1,5 @@
+import { planningText } from "@/lib/planning-copy";
+import { FeaturedVenueCard } from "@/components/SearchResultsExperience";
 import { NearbyVendors } from "@/components/NearbyVendors";
 import Link from "next/link";
 import { vendorText } from "@/lib/vendor-copy";
@@ -9,7 +11,7 @@ import { defaultLocale, getDictionary, hreflangForLocale, indexableLocales, isLo
 import { ceremonyVenueByRouteKey, ceremonyVenuePath, publicCeremonyVenues } from "@/lib/public-venues";
 import { swissRegistryOffices } from "@/lib/registry-data";
 import { ceremonyVenueGallery } from "@/lib/safe-media";
-import { repairText } from "@/lib/search-experience";
+import { relatedVenues, repairText } from "@/lib/search-experience";
 import { breadcrumbSchema, createMetadata } from "@/lib/seo";
 import type { CeremonyVenue } from "@/lib/types";
 import { AvailabilityCheck } from "@/components/AvailabilityCheck";
@@ -91,6 +93,7 @@ export default async function CeremonyVenueDetailPage({ params }: Props) {
   const translations = await contentTranslations("wedding_venue", [canonicalId], locale, "description");
   const description = repairText(translations.get(canonicalId) || venue.beschreibung);
   const media = ceremonyVenueGallery(venue);
+  const related = relatedVenues(venue);
   const externalUrl = venue.venueUrl?.startsWith("https://") ? venue.venueUrl : "";
   const sourceUrl = venue.sourceUrl?.startsWith("https://") ? venue.sourceUrl : "";
   const path = withLocalePath(ceremonyVenuePath(venue), locale);
@@ -150,12 +153,11 @@ export default async function CeremonyVenueDetailPage({ params }: Props) {
           {description ? <p className="mt-4 text-lg leading-8 text-soft-ink">{description}</p> : null}
           <div className="mt-6 flex flex-wrap gap-3">
             {office ? <Link href={withLocalePath(`/zivilstandsamt/${office.slug}`, locale)} className="focus-ring inline-flex rounded-lg bg-sage px-4 py-2 text-sm font-semibold text-white">{repairText(office.name)}</Link> : null}
-            <FavoriteButton venueId={canonicalId} venueSlug={venue.slug} labels={{ add: t("favorite.add"), remove: t("favorite.remove"), saved: t("favorite.saved") }} />
+            <FavoriteButton venueId={canonicalId} locale={locale} />
             <Link href={`${withLocalePath("/anbieter-finden", locale)}?venue=${encodeURIComponent(canonicalId)}`} className="focus-ring self-center text-sage underline">{vendorText(locale, "directory")}</Link>
           </div>
         </div>
       </section>
-      <NearbyVendors venueIds={[canonicalId]} locale={locale} />
       <VenueGallery
         images={media}
         openLabel={t("gallery.open")}
@@ -180,6 +182,13 @@ export default async function CeremonyVenueDetailPage({ params }: Props) {
           {sourceUrl && sourceUrl !== externalUrl ? <a data-analytics-purpose="source" href={sourceUrl} target="_blank" rel="noopener noreferrer" className="focus-ring inline-flex rounded-lg border border-sage/15 px-4 py-2 text-sm font-semibold text-sage">{t("venue.action.source")} ↗</a> : null}
         </div>
       </section> : null}
+      <NearbyVendors venueIds={[canonicalId]} locale={locale} />
+      {related.length > 0 && <section data-related-venues className="grid gap-4">
+        <h2 className="text-2xl font-semibold">{planningText(locale, "similar")}</h2>
+        <div className="grid gap-4 md:grid-cols-3">
+          {related.map(item => <FeaturedVenueCard key={item.canonicalId} venue={item} compact dictionary={dictionary} pathPrefix={locale === "de" ? "" : "/" + locale} />)}
+        </div>
+      </section>}
     </main>
   );
 }

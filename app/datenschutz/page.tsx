@@ -54,7 +54,11 @@ const sections = [
   },
   {
     title: "8. Speicherung und Aufbewahrung",
-    paragraphs: ["Personenbezogene Daten werden nur so lange gespeichert, wie dies für die jeweiligen Zwecke erforderlich ist oder gesetzliche Aufbewahrungspflichten bestehen."]
+    paragraphs: [
+      "Personenbezogene Daten werden nur so lange gespeichert, wie dies für die jeweiligen Zwecke erforderlich ist oder gesetzliche Aufbewahrungspflichten bestehen.",
+      "Die Merkliste bleibt in Ihrem Browser. Zur Anzeige übermittelt er die ausgewählten öffentlichen Kennungen an unser Portal. Ein kopierter Link zeigt diese Auswahl allen, die den Link erhalten.",
+      "Bei einer E-Mail-Anforderung verarbeiten wir die Adresse, die Auswahl und eine allfällige separate Einwilligung in Planungstipps. Resend übernimmt den Versand. Wir senden keine Kontaktdaten an Anbieter oder Ämter. Die Bereinigung entfernt die Versandinhalte einschliesslich der Adresse nach 30 Tagen und technische Versanddatensätze nach 90 Tagen."
+    ]
   },
   {
     title: "9. Datensicherheit",

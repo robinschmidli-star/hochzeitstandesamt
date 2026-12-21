@@ -1,6 +1,7 @@
 "use client";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { favorites } from "@/lib/favorites";
 import { BOT_UA } from "@/lib/analytics-request";
 import { ANALYTICS_VERSION, analyticsPath, cleanProperties } from "@/lib/analytics-policy";
 import { entrySource, campaignCode, nextSession, type AnalyticsSession } from "@/lib/analytics-session";
@@ -30,14 +31,18 @@ export function track(eventName: string, properties: Properties = {}) {
     if (!enabled()) return;
     const path=location.pathname,now=Date.now(),source=entrySource(document.referrer,location.hostname),campaign=campaignCode(new URLSearchParams(location.search));
     const language=path.match(/^\/(de|fr|it|en)(?:\/|$)/)?.[1]??"de";
-    const props=cleanProperties({...context(),...properties,language,viewport_category:innerWidth<640?"mobile":innerWidth<1024?"tablet":"desktop",analytics_version:ANALYTICS_VERSION});
+    const props=cleanProperties({...(properties.entity_type === "vendor" ? {} : context()),
+      ...(eventName === "page_view" ? { selection_count: favorites.all().length } : {}),
+      ...properties,language,planning_revision:1,viewport_category:innerWidth<640?"mobile":innerWidth<1024?"tablet":"desktop",analytics_version:ANALYTICS_VERSION});
     const visitorId=localStorage.getItem("hs_visitor")??crypto.randomUUID(); localStorage.setItem("hs_visitor",visitorId);
     queue=queue.then(async()=>{
       const send=async(storage:Storage,scope:string)=>{
         let current:AnalyticsSession|null=null;
         try { current=JSON.parse(storage.getItem("hs_session_v3")??"null"); } catch { /* expired/malformed session */ }
         const session=nextSession(current,now,source,()=>crypto.randomUUID(),path,campaign); storage.setItem("hs_session_v3",JSON.stringify(session));
-        await fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},keepalive:true,body:JSON.stringify({eventName,visitorId,sessionId:session.id,path,properties:{...props,entry_source:session.source,session_scope:scope,session_entry_path:session.entryPath,campaign_code:session.campaign??"unknown"}})});
+        const emit = (eventName: string) => fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},keepalive:true,body:JSON.stringify({eventName,visitorId,sessionId:session.id,path,properties:{...props,entry_source:session.source,session_scope:scope,session_entry_path:session.entryPath,campaign_code:session.campaign??"unknown"}})});
+        await emit(eventName);
+        if (current?.id && current.id !== session.id && now - current.last >= 30 * 60_000) await emit("returning_visitor");
       };
       // Web Locks serialize same-origin tabs. Unsupported browsers use explicit tab sessions.
       if (navigator.locks) await navigator.locks.request("hs_analytics_session",()=>send(localStorage,"browser"));
@@ -57,11 +62,17 @@ export function Analytics() {
         if (!anchor || anchor.dataset.analyticsIgnore !== undefined) return;
         const target=new URL(anchor.href,location.href);
         if (target.origin===location.origin) {
+          if (anchor.closest("[data-related-venues]") && /\/trauort\//.test(target.pathname)) track("related_venue_clicked");
           if (target.hash==="#results") markSearchIntent(target.searchParams.has("page")?"search_pagination":anchor.dataset.analyticsSearch==="start"?"search_started":"search_filter_changed");
           return;
         }
         const channel=target.protocol==="mailto:"?"email":target.protocol==="tel:"?"phone":["https:","http:"].includes(target.protocol)?"website":null;
         if (!channel) return;
+        const vendor = anchor.dataset.analyticsVendorId || anchor.closest<HTMLElement>('[data-analytics-entity-type="vendor"]')?.dataset.analyticsEntityId;
+        if (vendor && (channel !== "website" || anchor.dataset.analyticsVendorId)) {
+          track(channel === "website" ? "vendor_website_clicked" : "vendor_contact_started",
+            { entity_type: "vendor", vendor_id: vendor, contact_channel: channel });
+        }
         const purpose=anchor.dataset.analyticsPurpose??(["email","phone"].includes(channel)?"contact":"website");
         track("external_link_clicked",{contact_channel:purpose==="booking"?"booking":channel,link_purpose:purpose});
       } catch { /* non-blocking */ }
