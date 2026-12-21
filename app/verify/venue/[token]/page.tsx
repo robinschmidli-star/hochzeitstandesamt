@@ -8,7 +8,7 @@ export const metadata = { title: "Trauort-Datenprüfung", robots: { index: false
 
 export default async function VenueVerificationPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const request = await requestByToken(token);
+  const request = await requestByToken(token, true);
   if (!request?.venueId) notFound();
   const labels = await getDictionary(request.languageCode);
   return <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6">

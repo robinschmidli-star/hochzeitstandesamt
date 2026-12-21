@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ceremonyVenueByRouteKey, ceremonyVenuePath, dedupePublicVenues } from "../lib/public-venues";
+import { publicCeremonyVenues, ceremonyVenueByRouteKey, ceremonyVenuePath, dedupePublicVenues } from "../lib/public-venues";
 import { ceremonyVenues } from "../lib/ceremony-venues";
 import { buildNameSearchSuggestions } from "../lib/name-search";
 import { searchCeremonyVenues } from "../lib/search-experience";
 import { canonicalVenueId, venueAliases } from "../lib/venue-aliases";
+import { placeholderName } from "../lib/verification-input";
 import publicationLocks from "../lib/publication-locks.json";
 import { swissRegistryOffices } from "../lib/registry-data";
 import type { CeremonyVenue } from "../lib/types.ts";
@@ -95,7 +96,7 @@ test("slug routes are canonical while UUID routes remain resolvable for redirect
   for (const item of ceremonyVenues) {
     assert.equal(ceremonyVenuePath(item), `/trauort/${item.slug}`);
     const target = canonicalVenueId(item.canonicalId!);
-    const expected = publicationLocks.venue_ids.includes(target) ? undefined : target;
+    const expected = publicationLocks.venue_ids.includes(target) || placeholderName(item.traulokal_name) ? undefined : target;
     assert.equal(ceremonyVenueByRouteKey(item.slug)?.canonicalId, expected);
     assert.equal(ceremonyVenueByRouteKey(item.canonicalId!)?.canonicalId, expected);
   }
@@ -131,3 +132,7 @@ test("the Château d'Aigle duplicate cannot re-enter the public canonical datase
   assert.equal(ceremonyVenueByRouteKey("aigle-chateau-d-aigle")?.canonicalId,
     "ed5f604c-4808-5229-ac5e-c5c38f385405");
 });
+
+ test('internal research placeholders are not published as wedding venues', () => {
+  assert.ok(publicCeremonyVenues.every(venue => !/offizielle liste noch zu prüfen|noch zu recherchieren|platzhalter/i.test(venue.traulokal_name)));
+ });

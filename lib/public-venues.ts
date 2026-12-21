@@ -1,6 +1,7 @@
 import { ceremonyVenues } from "@/lib/ceremony-venues";
 import type { CeremonyVenue } from "@/lib/types";
 import { canonicalVenueId } from "./venue-aliases";
+import { placeholderName } from "./verification-input";
 import publicationLocks from "./publication-locks.json";
 
 /**
@@ -13,7 +14,7 @@ export function dedupePublicVenues(venues: CeremonyVenue[]) {
 
 const hiddenIds = new Set(publicationLocks.venue_ids);
 export const publicCeremonyVenues = dedupePublicVenues(ceremonyVenues)
-  .filter(venue => venue.canonicalId && !hiddenIds.has(venue.canonicalId));
+  .filter(venue => venue.canonicalId && !hiddenIds.has(venue.canonicalId) && !placeholderName(venue.traulokal_name));
 
 export function ceremonyVenuePath(venue: CeremonyVenue) {
   return `/trauort/${venue.slug}`;

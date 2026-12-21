@@ -1,0 +1,445 @@
+[
+  {
+    "office": "Office de l'état civil du canton de Vaud – kurze Datenprüfung bis 31. Dezember 2026",
+    "recipient": "etat.civil@vd.ch",
+    "http_status": 200,
+    "venues": [
+      "Clos de la République",
+      "Château de Grandson",
+      "Lutry – Le Château",
+      "La Maison du Prieur",
+      "Nyon – Ferme du Manoir",
+      "Lausanne – Place de la Palud",
+      "Château de La Sarraz",
+      "Prilly – Salle des mariages",
+      "Morges – Hôtel de Ville",
+      "Moudon – Hôtel de Ville",
+      "Le Chenit – Hôtel de Ville",
+      "Château d'Aigle",
+      "Domaine Portes des Iris",
+      "Echallens – Hôtel de Ville",
+      "Lausanne, Sévelin 46",
+      "Château de Coppet",
+      "Avenches – Hôtel de Ville",
+      "Pully – Salle des mariages",
+      "Crissier – Château de Crissier",
+      "Payerne – Salle du tribunal",
+      "Château-d'Oex – Hôtel de Ville",
+      "Château d’Oron",
+      "Vevey – Hôtel de Ville",
+      "Aubonne – Hôtel de Ville",
+      "Rolle – Château de Rolle",
+      "Château Maison Blanche d'Yvorne",
+      "Château de Lucens",
+      "Cully – Maison Jaune",
+      "Aigle – Château d'Aigle",
+      "Nyon – Château de Nyon, Salle du Château",
+      "Orbe – Hôtel de Ville",
+      "Yverdon-les-Bains – Hôtel de Ville"
+    ],
+    "venue_count": 32,
+    "populated_text_fields": 68,
+    "total_text_fields": 326,
+    "issues": [],
+    "json_inputs": true
+  },
+  {
+    "office": "Zivilstandsamt Aarau – hochzeitstandesamt.ch",
+    "recipient": "zivilstandsamt@aarau.ch",
+    "http_status": 200,
+    "venues": [
+      "Diesbach-Zimmer Schloss Liebegg",
+      "Trauzimmer Museum Suhr",
+      "Trauzimmer Dorfmuseum Buchs",
+      "Trauzimmer Zivilstandsamt Aarau",
+      "Gemeindesaal Densbüren",
+      "Trauzimmer Stadtmuseum Aarau",
+      "Mehrzweckraum Museum Suhr",
+      "Saal Haus zum Schlossgarten",
+      "Trauzimmer Oberentfelden"
+    ],
+    "venue_count": 9,
+    "populated_text_fields": 12,
+    "total_text_fields": 96,
+    "issues": [],
+    "json_inputs": true
+  },
+  {
+    "office": "Regionales Zivilstandsamt Lenzburg – kurze Datenprüfung bis 31. Dezember 2026",
+    "recipient": "zivilstandsamt@lenzburg.ch",
+    "http_status": 200,
+    "venues": [
+      "Ziviltraulokal Turmzimmer Schloss Hallwyl",
+      "Ziviltraulokal Schlossscheune Schloss Hallwyl",
+      "Traulokale Lenzburg: offizielle Liste noch zu prüfen",
+      "Schloss Hallwyl – Wilhelmina",
+      "Schloss Wildegg – Salon",
+      "Ziviltraulokal Eingangshalle Schloss Wildegg"
+    ],
+    "venue_count": 6,
+    "populated_text_fields": 9,
+    "total_text_fields": 66,
+    "issues": [
+      "internal placeholder presented as venue"
+    ],
+    "json_inputs": true
+  },
+  {
+    "office": "Zivilstandsamt Zollikon – kurze Datenprüfung bis 31. Dezember 2026",
+    "recipient": "zivilstandsamt@zollikon.ch",
+    "http_status": 200,
+    "venues": [
+      "Restaurant Rössli Zollikon",
+      "Villa Meier Severini",
+      "Trauzimmer Gemeindehaus Zollikon"
+    ],
+    "venue_count": 3,
+    "populated_text_fields": 11,
+    "total_text_fields": 36,
+    "issues": [
+      "URL field contains non-URL"
+    ],
+    "json_inputs": true
+  },
+  {
+    "office": "Zivilstandsamt Rapperswil-Jona – kurze Datenprüfung bis 31. Dezember 2026",
+    "recipient": "zivilstandsamt@rj.sg.ch",
+    "http_status": 200,
+    "venues": [
+      "Neuhof Jona",
+      "Custorhaus Eschenbach",
+      "Schloss Rapperswil"
+    ],
+    "venue_count": 3,
+    "populated_text_fields": 10,
+    "total_text_fields": 36,
+    "issues": [],
+    "json_inputs": true
+  },
+  {
+    "office": "Zivilstandsamt Oberland West – kurze Datenprüfung bis 31. Dezember 2026",
+    "recipient": "za.ow.zbd@be.ch",
+    "http_status": 200,
+    "venues": [
+      "Trauungslokal im Zivilstandsamt Oberland West",
+      "Amthaus Saanen",
+      "Schloss Blankenburg",
+      "Schloss Oberhofen",
+      "Schloss Schadau",
+      "Hotel Blausee",
+      "Schlossberg Thun",
+      "Schloss Spiez"
+    ],
+    "venue_count": 8,
+    "populated_text_fields": 20,
+    "total_text_fields": 86,
+    "issues": [],
+    "json_inputs": true
+  },
+  {
+    "office": "Zivilstandsamt Zürich – kurze Datenprüfung bis 31. Dezember 2026",
+    "recipient": "infozsa@zuerich.ch",
+    "http_status": 200,
+    "venues": [
+      "Zoo Zürich",
+      "Stadthaus Zürich - klassische Hochzeit",
+      "Widder Hotel",
+      "The Dolder Grand",
+      "Clouds",
+      "Zunfthaus zur Waag",
+      "Clouds",
+      "Zoo Zürich",
+      "Zunfthaus zur Waag",
+      "Widder Hotel",
+      "Stadthaus Zürich - klassische Hochzeit",
+      "Stadthaus Zürich - Soforthochzeit",
+      "Weinschenke Hotel Hirschen",
+      "Weinschenke Hotel Hirschen",
+      "Stadthaus Zürich - Soforthochzeit"
+    ],
+    "venue_count": 15,
+    "populated_text_fields": 21,
+    "total_text_fields": 156,
+    "issues": [
+      "duplicate venue names: needs identity review"
+    ],
+    "json_inputs": true
+  },
+  {
+    "office": "Zivilstandskreis Küsnacht – kurze Datenprüfung bis 31. Dezember 2026",
+    "recipient": "zivilstandsamt@kuesnacht.ch",
+    "http_status": 200,
+    "venues": [
+      "Vogtei Herrliberg",
+      "Gemeinderatszimmer Zumikon",
+      "Vogtei Herrliberg",
+      "Erlengut Erlenbach / Lavaterzimmer",
+      "Fennerstube Küsnacht / Wangensbach",
+      "Hotel Sonne Küsnacht / Küsnachterstube",
+      "Zivilstandsamt Küsnacht / Gemeindehaus"
+    ],
+    "venue_count": 7,
+    "populated_text_fields": 17,
+    "total_text_fields": 76,
+    "issues": [
+      "duplicate venue names: needs identity review",
+      "URL field contains non-URL"
+    ],
+    "json_inputs": true
+  },
+  {
+    "office": "Zivilstandsamt Sarganserland – kurze Datenprüfung bis 31. Dezember 2026",
+    "recipient": "za@vilters-wangs.ch",
+    "http_status": 200,
+    "venues": [
+      "Flums, Rathaus Maskenmuseum",
+      "Sargans, Rathaus",
+      "Pfäfers, Rathaus",
+      "Bad Ragaz, Rathaus",
+      "Bad Ragaz, Altes Rathaus",
+      "Quarten, Rathaus in Unterterzen",
+      "Pfäfers, Konventsaal",
+      "Vilters-Wangs, Rathaus in Wangs",
+      "Walenstadt, Rathaus",
+      "Mels, Rathaus",
+      "Flums, Rathaus",
+      "Walenstadt, Halle am See",
+      "Mels, Verrucano",
+      "Bad Ragaz, Dorfbad Kunkler-Saal",
+      "Sargans, Schloss",
+      "Haus Siebenthal",
+      "Bad Ragaz, Kursaal"
+    ],
+    "venue_count": 17,
+    "populated_text_fields": 38,
+    "total_text_fields": 176,
+    "issues": [],
+    "json_inputs": true
+  },
+  {
+    "office": "Zivilstandskreis Horgen – kurze Datenprüfung bis 31. Dezember 2026",
+    "recipient": "zivilstandsamt@horgen.ch",
+    "http_status": 200,
+    "venues": [
+      "Gemeindehaus Horgen",
+      "Sust Horgen",
+      "Sust Horgen"
+    ],
+    "venue_count": 3,
+    "populated_text_fields": 8,
+    "total_text_fields": 36,
+    "issues": [
+      "duplicate venue names: needs identity review",
+      "URL field contains non-URL"
+    ],
+    "json_inputs": true
+  },
+  {
+    "office": "Zivilstandskreis Illnau-Effretikon – kurze Datenprüfung bis 31. Dezember 2026",
+    "recipient": "zivilstandsamt@ilef.ch",
+    "http_status": 404,
+    "issues": [
+      "link unavailable: HTTPError"
+    ]
+  },
+  {
+    "office": "Zivilstandsamt Schaffhausen – hochzeitstandesamt.ch",
+    "recipient": "za@stsh.ch",
+    "http_status": 200,
+    "venues": [
+      "Stadthaus Schaffhausen – Bürotrauung",
+      "Schloss Charlottenfels – Salon Kristall",
+      "Schloss Charlottenfels – Salon Murano"
+    ],
+    "venue_count": 3,
+    "populated_text_fields": 10,
+    "total_text_fields": 36,
+    "issues": [],
+    "json_inputs": true
+  },
+  {
+    "office": "Zivilstandskreis Bezirk Andelfingen – kurze Datenprüfung bis 31. Dezember 2026",
+    "recipient": "info@zivba.ch",
+    "http_status": 200,
+    "venues": [
+      "Schloss Andelfingen",
+      "Bleulersaal Schloss Laufen",
+      "Proberaum 21 Musikinsel Rheinau",
+      "Schloss Andelfingen",
+      "Autohalle Andelfingen",
+      "Proberaum 21 Musikinsel Rheinau",
+      "Bleulersaal Schloss Laufen"
+    ],
+    "venue_count": 7,
+    "populated_text_fields": 12,
+    "total_text_fields": 76,
+    "issues": [
+      "duplicate venue names: needs identity review"
+    ],
+    "json_inputs": true
+  },
+  {
+    "office": "Regionales Zivilstandsamt St. Gallen – hochzeitstandesamt.ch",
+    "recipient": "za@stadt.sg.ch",
+    "http_status": 200,
+    "venues": [
+      "Bären Häggenschwil",
+      "Gewölbekeller Raiffeisenbank Degersheim",
+      "Schloss Dottenwil",
+      "Tröckneturm beim Burgweier",
+      "Bürgerratssaal im Stadthaus",
+      "Trauzimmer Rathaus St.Gallen"
+    ],
+    "venue_count": 6,
+    "populated_text_fields": 16,
+    "total_text_fields": 66,
+    "issues": [],
+    "json_inputs": true
+  },
+  {
+    "office": "Zivilstandsamt Uri – hochzeitstandesamt.ch",
+    "recipient": "zivilstandsamt@ur.ch",
+    "http_status": 200,
+    "venues": [
+      "Suworow-Haus",
+      "Schloss Rudenz",
+      "Zivilstandsamt Uri",
+      "Schloss A Pro"
+    ],
+    "venue_count": 4,
+    "populated_text_fields": 12,
+    "total_text_fields": 46,
+    "issues": [],
+    "json_inputs": true
+  },
+  {
+    "office": "Zivilstandsamt Thurgau Ost – hochzeitstandesamt.ch",
+    "recipient": "zivilstandsamt.ost@tg.ch",
+    "http_status": 200,
+    "venues": [
+      "Schloss Arbon",
+      "Klein Rigi",
+      "Wasserschloss Hagenwil",
+      "Schloss Seeburg Kreuzlingen",
+      "Vinorama Museum Ermatingen",
+      "Hermann-Freudiger-Pavillon (Wöschhüsli)",
+      "Trauzimmer Zivilstandsamt Amriswil",
+      "Schniderbudig Bischofszell"
+    ],
+    "venue_count": 8,
+    "populated_text_fields": 19,
+    "total_text_fields": 86,
+    "issues": [],
+    "json_inputs": true
+  },
+  {
+    "office": "Zivilstandsamt Basel-Stadt – hochzeitstandesamt.ch",
+    "recipient": "za@jsd.bs.ch",
+    "http_status": 200,
+    "venues": [
+      "Zivilstandsamt Basel",
+      "Lüscherhaus Riehen",
+      "Stadthaus Basel",
+      "Baslerhofscheune Bettingen"
+    ],
+    "venue_count": 4,
+    "populated_text_fields": 13,
+    "total_text_fields": 46,
+    "issues": [
+      "URL field contains non-URL"
+    ],
+    "json_inputs": true
+  },
+  {
+    "office": "Zivilstandskreis Baden – hochzeitstandesamt.ch",
+    "recipient": "zivilstandskreis@baden.ch",
+    "http_status": 200,
+    "venues": [
+      "Klösterli",
+      "Villa Boveri – Gartensaal",
+      "Tagsatzungssaal",
+      "Villa Boveri – Musikzimmer",
+      "Trafo – Halle 36.3"
+    ],
+    "venue_count": 5,
+    "populated_text_fields": 9,
+    "total_text_fields": 56,
+    "issues": [],
+    "json_inputs": true
+  },
+  {
+    "office": "Zivilstandskreis Wetzikon – kurze Datenprüfung bis 31. Dezember 2026",
+    "recipient": "zivilstandswesen@wetzikon.ch",
+    "http_status": 200,
+    "venues": [
+      "Traulokal Stadthaus Wetzikon",
+      "Traulokal Schloss Grüningen"
+    ],
+    "venue_count": 2,
+    "populated_text_fields": 8,
+    "total_text_fields": 26,
+    "issues": [],
+    "json_inputs": true
+  },
+  {
+    "office": "Zivilstandsamt Glarus – hochzeitstandesamt.ch",
+    "recipient": "zivilstandsamt@gl.ch",
+    "http_status": 200,
+    "venues": [
+      "Glarner Pensionskasse",
+      "Freulerpalast Näfels",
+      "Zirkus Mugg Betschwanden",
+      "Ryserläuferhuus Schwanden",
+      "altes Schulhaus Luchsingen",
+      "Gemeindehaus Ennenda",
+      "Gemeindehaus Niederurnen",
+      "Kulturschopf Elm",
+      "Rathaus Glarus",
+      "Landvogthaus Nidfurn",
+      "Gemeindehaus Glarus",
+      "Zwickyhaus Mollis"
+    ],
+    "venue_count": 12,
+    "populated_text_fields": 28,
+    "total_text_fields": 126,
+    "issues": [],
+    "json_inputs": true
+  },
+  {
+    "office": "Zivilstandsamt Kreis Zug – hochzeitstandesamt.ch",
+    "recipient": "zivilstandsamt@stadtzug.ch",
+    "http_status": 200,
+    "venues": [
+      "Museum Burg Zug – Hedigerzimmer",
+      "Gesellschaftsraum Panorama 24 / Park-Tower",
+      "Raum im Stadthaus Zug",
+      "Rathaus Zug – Bürgerratszimmer",
+      "Museum Burg Zug – Atelier im Dachstock",
+      "Rathaus Zug – Gotischer Saal"
+    ],
+    "venue_count": 6,
+    "populated_text_fields": 16,
+    "total_text_fields": 66,
+    "issues": [],
+    "json_inputs": true
+  },
+  {
+    "office": "Zivilstandskreis Brugg – hochzeitstandesamt.ch",
+    "recipient": "zivilstandsamt@brugg.ch",
+    "http_status": 200,
+    "venues": [
+      "Stadthaus Brugg",
+      "Kurkapelle Schinznach Bad",
+      "Rathaus Brugg",
+      "Hof Kasteln in Oberflachs",
+      "Stadtmuseum Brugg",
+      "Restaurant Schloss Habsburg",
+      "Spycher-Stöckli in Lupfig"
+    ],
+    "venue_count": 7,
+    "populated_text_fields": 10,
+    "total_text_fields": 76,
+    "issues": [],
+    "json_inputs": true
+  }
+]
