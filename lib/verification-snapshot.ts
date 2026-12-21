@@ -1,3 +1,4 @@
+import publicationLocks from './publication-locks.json';
 import { canonicalVenueId } from './venue-aliases';
 import { booleanFields, numberFields, extraVenueFields, normalizeInput, placeholderName, snapshotIssues } from './verification-input';
 import type { VerificationEntity, VerificationSnapshot } from './verification';
@@ -25,6 +26,7 @@ export function normalizeVerificationSnapshot(snapshot:VerificationSnapshot):Ver
   }
   const office=clean(snapshot.office);
   const ids=new Set(snapshot.venues.map(v=>v.id));
-  const venues=snapshot.venues.filter(v=>!placeholderName(v.name)).filter(v=>canonicalVenueId(v.id)===v.id||!ids.has(canonicalVenueId(v.id))).map(clean);
+  const hidden=new Set(publicationLocks.venue_ids);
+  const venues=snapshot.venues.filter(v=>!hidden.has(v.id)&&!placeholderName(v.name)).filter(v=>canonicalVenueId(v.id)===v.id||!ids.has(canonicalVenueId(v.id))).map(clean);
   return {office,venues,issues:snapshotIssues([office,...venues])};
 }

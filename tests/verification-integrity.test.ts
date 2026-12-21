@@ -81,3 +81,8 @@ test('legacy explicit booleans and numeric capacity are readable without guessin
  assert.equal(r.venues[0].fields.capacity_max,30);assert.equal(r.venues[0].fields.wheelchair_accessible,true);
  assert.equal(r.venues[0].fields.indoor,null);assert.match(String(r.venues[0].fields.notes),/teilweise/);
 });
+test('publication-locked venues cannot reappear in authority snapshots',async()=>{
+ const {normalizeVerificationSnapshot}=await import('../lib/verification-snapshot');
+ const result=normalizeVerificationSnapshot({office,venues:[venue,{...venue,id:'94b33804-4eff-5f8d-b163-a3f829ea4c12',name:'Old Sala Municipio Arogno'}]});
+ assert.deepEqual(result.venues.map(v=>v.id),[venue.id]);
+});
