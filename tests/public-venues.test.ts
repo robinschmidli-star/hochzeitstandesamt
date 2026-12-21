@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { ceremonyVenueByRouteKey, ceremonyVenuePath, dedupePublicVenues } from "../lib/public-venues";
 import { ceremonyVenues } from "../lib/ceremony-venues";
+import { buildNameSearchSuggestions } from "../lib/name-search";
+import { searchCeremonyVenues } from "../lib/search-experience";
 import { canonicalVenueId, venueAliases } from "../lib/venue-aliases";
 import publicationLocks from "../lib/publication-locks.json";
 import { swissRegistryOffices } from "../lib/registry-data";
@@ -40,6 +42,28 @@ test("same generic name in different places remains separate", () => {
     venue({ canonicalId: "b", ort: "Ort B" })
   ]);
   assert.equal(result.length, 2);
+});
+
+test("Bellinzona's four former town halls have distinct routes and searchable names", () => {
+  const suggestions = buildNameSearchSuggestions();
+  const rooms = [
+    ["gorduno", "348794a1-fae5-5279-8c36-ddd266ca8919", "146", ""],
+    ["gudo", "548449be-e835-511a-8a2f-98c1bea1bf67", "147", ""],
+    ["monte-carasso", "3a4a343c-93a9-5a7f-a28e-6f972c560e73", "153", "15-20 posti"],
+    ["sementina", "3ad98069-7cc1-5e07-a9f0-640d78d27db6", "160", "40 posti in piedi"]
+  ];
+  for (const [place, id, salaId, capacity] of rooms) {
+    const room = ceremonyVenueByRouteKey(`sala-riunioni-${place}`);
+    assert.ok(room);
+    assert.equal(room.canonicalId, id);
+    assert.equal(room.standesamt_id, "b5ae80a8-52dc-54aa-b8a9-3e36942a0f88");
+    assert.equal(new URL(room.sourceUrl!).searchParams.get("salaId"), salaId);
+    assert.equal(room.capacityNote, capacity);
+    assert.equal(room.maxCeremonyGuests, null);
+    assert.equal(room.ceremonySaturday, null);
+    assert.ok(suggestions.some(item => item.href === ceremonyVenuePath(room)));
+    assert.equal(searchCeremonyVenues({ mode: "venue", name: `Sala Riunioni ${room.ort}` })[0]?.canonicalId, id);
+  }
 });
 
 test("distinct canonical venues are never collapsed by similar names", () => {
