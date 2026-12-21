@@ -40,5 +40,5 @@ export function prepareSubmission(snapshot: VerificationSnapshot, venueId: strin
   }
   if (input.confirmAll && proposals.length) throw new VerificationInputError('edited_confirmation');
   if (!proposals.length && !confirmations.length) throw new VerificationInputError('nothing_selected');
-  return { proposals, confirmations };
+  return { proposals, confirmations, confirmedAll: input.confirmAll === true };
 }

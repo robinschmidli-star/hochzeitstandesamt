@@ -50,6 +50,8 @@ Der zuletzt beobachtete produktive Stand wird beim späteren Release als Basis e
 
 ## Tests
 
+Bestanden: 14 Unit-/Regressionstests und 7 API-/Datenbanktests in der isolierten lokalen Testdatenbank. TypeScript-Prüfung und Next.js-Produktionsbuild bestanden (ein bereits vorhandener Lint-Hinweis im Gmail-Auth-Code).
+
 Unit: `node --import tsx --test tests/verification.test.ts tests/verification-integrity.test.ts`
 Integration: explizite isolierte lokale PostgreSQL-Datenbank über `VERIFICATION_TEST_DATABASE_URL`, `DATABASE_URL` und `WEB_PUBLIC_REPLICA_DATABASE_URL`. Die Integrationstests verweigern fremde/produktive Hosts. Die Tests benötigen die Workflow- und Rate-Limit-Migration sowie drei minimale öffentliche Vertragstabellen. Die Laufumgebung wurde mit PGlite und dessen PostgreSQL-Socket umgesetzt; diese Testhilfen ändern keine Projektabhängigkeiten.
 

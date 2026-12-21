@@ -32,7 +32,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
           FROM jsonb_to_recordset(${JSON.stringify(data)}::jsonb) AS p(entity_type text,entity_id text,field_name text,value jsonb,value_hash text)
           ON CONFLICT (entity_type,entity_id,field_name,verified_by_type) DO UPDATE SET verified_value=EXCLUDED.verified_value,value_hash=EXCLUDED.value_hash,verified_at=now(),verified_by_name=EXCLUDED.verified_by_name,verification_request_id=EXCLUDED.verification_request_id,status='active',invalidated_at=NULL,updated_at=now()`);
       }
-      const complete = plan.proposals.length === 0;
+      const complete = plan.confirmedAll;
       await tx.$executeRaw(Prisma.sql`UPDATE verification_requests SET status=${complete?'completed':'submitted'},submitted_at=now(),completed_at=${complete?new Date():null},updated_at=now() WHERE id=${verification.id}::uuid`);
       return true;
     }, { maxWait: 5000, timeout: 20000 });

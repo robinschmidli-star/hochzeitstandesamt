@@ -41,6 +41,11 @@ integration('revocation is enforced even when legacy status remains active',asyn
  const {id,token}=await fixture();await prisma.$executeRaw`UPDATE verification_requests SET revoked_at=now() WHERE id=${id}::uuid`;
  assert.equal((await send(token,{changes:{},confirmAll:true})).status,404);
 });
+integration('partial field confirmation closes the request as submitted, not fully completed',async()=>{
+ const {token}=await fixture();
+ assert.equal((await send(token,{changes:{},confirmEntities:[`wedding_venue:${venue}`]})).status,200);
+ assert.equal((await requestByToken(token,true))?.status,'submitted');
+});
 integration('review approval is distinct from publication and cannot create false verification',async()=>{
  const {id,token}=await fixture();await send(token,{changes:{[`wedding_venue:${venue}:capacity_max`]:40}});
  const rows=await prisma.$queryRaw<Array<{id:string}>>`SELECT id::text FROM verification_change_proposals WHERE verification_request_id=${id}::uuid`;
