@@ -46,7 +46,7 @@ export function venueFacts(profile, old = {}) {
   result.maxCeremonyGuests = parsed !== null && Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
   result.capacityNote = [
     result.maxCeremonyGuests === null ? describe(capacity) : "",
-    describe(profile.max_personen_raw), describe(profile.raume_kapazitat_detail)
+    describe(profile.max_personen_raw), describe(profile.raume_kapazitat_detail), describe(profile.capacity_notes)
   ].filter(Boolean).filter((value, index, values) => values.indexOf(value) === index).join("; ");
   const parking = pick(profile.parking, profile.parkplatze);
   result.parkingAvailable = boolean(parking);

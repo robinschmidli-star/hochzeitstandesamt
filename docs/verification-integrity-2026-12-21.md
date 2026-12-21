@@ -1,66 +1,51 @@
-# Behörden-Datenprüfung: Korrekturen und Freigabestand 21.12.2026
+# Behörden-Datenprüfung und Produktionskorrekturen – 21.12.2026
 
-## Implementiert
+## Ergebnis
 
-- Menschliche Texte statt JSON für Trautage und -zeiten; unveränderte strukturierte Altwerte bleiben erhalten.
-- Gezielte Teilkorrekturen; Bestätigung unveränderter Werte nur nach ausdrücklicher Auswahl.
-- Geänderte Werte können nicht mehr mit dem Bestätigungsbutton verworfen werden.
-- Unbekannte Werte werden nicht als bestätigt gespeichert; bewusste Löschungen erfordern Bestätigung.
-- Feldvalidierung, Kapazitätsprüfung, unterscheidbare Fehler; Eingaben bleiben bei Fehlern erhalten.
-- Atomare, gebündelte SQL-Schreibvorgänge mit Zeilensperre und Schutz vor wiederholter Einreichung.
-- Eingangsansicht für bereits eingereichte/bestätigte Links; Widerruf wird auch bei inkonsistentem Altstatus beachtet.
-- Keine feste September-Frist mehr; 15 Tage werden relativ zum Erstellungszeitpunkt berechnet.
-- Auffällige Snapshots blockieren Link-Erstellung: Platzhalter, gleichnamige verschiedene IDs und fehlerhafte URL-Felder.
-- Ein Ersetzen erstellt zuerst einen gültigen Snapshot und widerruft den bisherigen Link erst atomar mit dem neuen Link.
-- Redaktionelle Freigabe erhält den Zustand `approved_pending_publication`. Sie erzeugt keine falsche Feldverifikation und wird im Admin separat angezeigt. Der kanonische Import und anschliessende Release sind weiterhin erforderlich.
+Die technischen Fehler im Prüfprozess sind behoben. Produktiver Speichertest und Prüfung aller aktiven, nicht abgelaufenen Prüfumfänge bestehen. Alle 22 Links der vorigen Versandrunde sind erreichbar: 21 Formulare und eine Eingangsbestätigung für Illnau-Effretikon. Die nächste Empfängerliste ist damit nicht automatisch inhaltlich freigegeben; neue Links werden vor Erstellung auf gültigen Prüfumfang geprüft.
 
-## Live-Prüfung vor der Veröffentlichung
+Keine E-Mails versendet. Winterthur bleibt beim Benutzer.
 
-22 am 15.12. versendete Links wurden nur lesend geprüft (keine Formulare eingereicht).
-Auffälligkeiten in 8 Links:
-- Lenzburg: Rechercheplatzhalter.
-- Zollikon: Text statt URL in einem URL-Feld.
-- Zürich: gleichnamige Trauorte mit verschiedenen IDs.
-- Küsnacht: gleichnamige Trauorte und Text statt URL.
-- Horgen: doppelte Sust, fehlende von der Behörde genannte Räume, Text statt URL.
-- Illnau-Effretikon: HTTP 404. Ursache ohne Request-Datenbank ungeklärt.
-- Andelfingen: gleichnamige Trauorte.
-- Basel-Stadt: Text statt URL.
+## Funktionskorrekturen (PR #25)
 
-Keine Identitätszusammenführung allein anhand gleicher Namen. Die 14 übrigen Links sind erreichbar und ohne diese automatisch erkannten Auffälligkeiten; dies ist keine inhaltliche oder technische Versandfreigabe.
+- Menschenlesbare Trautage und -zeiten; strukturierte Altwerte bleiben erhalten.
+- Explizite Bestätigung unveränderter Werte und bewusster Löschungen. Teilkorrekturen bestätigen keine anderen Felder. Unbekannte Werte erhalten keine Bestätigung.
+- Geänderte Werte werden beim Bestätigen nicht mehr verworfen. Validierungsfehler erhalten die Eingaben.
+- Atomare Speicherung mit Zeilensperre und Replay-Schutz, produktiv mit einem getrennten internen Test nachgewiesen. Test widerrufen, Vorschläge verworfen; keine Behördenbestätigung erzeugt.
+- Bereits übermittelte Links zeigen den Eingang statt HTTP 404. Widerruf und Ablauf gelten. Neue Fristen werden relativ zur Erstellung berechnet.
+- Versionierte Aktualisierung nur aktiver, unberührter Prüflisten. Eingegangene Antworten bleiben erhalten. Alte und neue Snapshots liegen privat in `verification_snapshot_history`.
+- Geprüfte UUID-Aliase verhindern Dubletten. Publikationssperren und Rechercheplatzhalter werden respektiert. Text in URL-Feldern bleibt als Notiz erhalten.
+- Redaktionelle Freigabe ist `approved_pending_publication` und erzeugt keine vorzeitige Verifikation.
 
-## Noch notwendige Produktionsarbeiten
+## Geprüfte Datenkorrekturen (PR #27)
 
-1. Geschützten Workflow-Datenbankzugriff herstellen und Horgen/Lenzburg-Eingänge rekonstruieren.
-2. Betroffene Datensätze sichern, amtliche Quellen prüfen und kanonische Korrekturen mit Provenienz über den vorhandenen Staging-/Review-Prozess übernehmen.
-3. Fehlende Horgen-Räume ergänzen und Sust-Identität klären. Lenzburg-Platzhalter aus dem Bestand aussondern. Andere Dublettenverdachtsfälle individuell klären.
-4. Links und Snapshots nach Korrektur versioniert erneuern, keine historischen Behördeneingaben überschreiben.
-5. Brissago-Excel auswerten; Brugg-Buchungsbedingungen, Zollikon-Quelle, Glarus-Bestätigungsumfang und Lenzburg-Öffnungszeiten ab 01.01.2027 übernehmen.
-6. Im produktiven Bestand vorhandene frühere Feldverifikationen auf unbestätigte Leerwerte und nicht publizierte Korrekturen prüfen.
-7. Veröffentlichung über kanonische Datenquelle, Replikat und Website nachweisen. Für `approved_pending_publication` darf erst nach tatsächlicher Übernahme der neue Wert bestätigt werden.
-8. Neue Empfängerrunde separat prüfen; diese 22 Links sind die vorige Runde und keine definitive nächste Empfängerliste.
+Vor öffentlichen Änderungen wurden Quellen, vorherige Werte und Ersatzwerte privat in `verification_authority_amendments` gesichert. Öffentliche Änderungen erfolgen in einer Transaktion.
 
-## Zugriff und Deployment
+- Horgen: Villa Seerose und Gemeindehaus Oberrieden mit stabilen UUIDs und amtlichen Quellen ergänzt. Alle vier genannten Räume erscheinen im Prüfungslink. Ungefähre Kapazitäten bleiben Text; unbekannte Barrierefreiheit bleibt offen.
+- Brissago: Nur ausdrückliche Ergänzungen aus Spalte E der Gemeindetabelle übernommen. Leere Antwortzellen bestätigen keine vorausgefüllten Werte. Zeiten, Samstag, Mietangaben, Zugang und Innen-/Aussenbereich bleiben quellengetreu.
+- Brugg/Habsburg: Buchungsformular und konkret genannte Bedingungen übernommen, ohne alle Brugg-Räume pauschal gleichzusetzen.
+- Zollikon: Amtliche Informationsquelle ergänzt; keine pauschale Bestätigung aller Plattformdaten.
+- Lenzburg: Informations-/Terminquelle ergänzt. Öffnungszeiten ab 01.01.2027 sind ausdrücklich zukünftig gespeichert und ersetzen die Dezemberzeiten nicht.
+- Die öffentliche Projektion erhält Kapazitätserläuterungen und Gebührenhinweise. Jeder produktive Build erzeugt den Katalog erneut aus der kuratierten Datenbank und bricht bei fehlender Konfiguration ab.
 
-Die zuvor bekannte Neon-Projekt-ID ist über die aktuelle Verbindung nicht zugänglich; die verfügbare Neon-Organisation listet keine Projekte. Vercel gibt die produktiven sensiblen Datenbankvariablen nicht zurück. Der Website-Admin verlangt Anmeldung.
+## Audit bestehender Bestätigungen
 
-Ein zusätzlicher produktiver Audit-Build wurde von der automatischen Freigabeprüfung abgelehnt. Er wurde nicht ausgeführt. Die gehostete Preview der unveränderten Produktionsquellen scheitert am bestehenden `release-check.mjs` mit `configuration`; die fehlenden Preview-Variablen wurden nicht durch Produktionsgeheimnisse ersetzt und die Prüfung wurde nicht ausgeschaltet.
+Aktive Bestätigungen leerer oder nicht mehr veröffentlichter Werte werden invalidiert. Frühere Freigaben ohne passenden veröffentlichten Wert werden `approved_pending_publication`. Originalwerte und frühere Metadaten bleiben privat in `verification_metadata_history`. Gelieferte Behördenwerte selbst werden nicht verändert.
 
-Der zuletzt beobachtete produktive Stand wird beim späteren Release als Basis erhalten: Deployment dpl_9MKhCPdhZLjPiPp6cqEzATEvjucD. Seine Verify-Dateien entsprechen nach SHA1 den hier bearbeiteten Ausgangsdateien. Andere neuere Produktionsdateien dürfen nicht durch den älteren Git-Hauptzweig überschrieben werden.
+Produktiv bestanden: `CHECK_AUTHORITY_AMENDMENTS_PASS`, `CHECK_PRODUCTION_PERSISTENCE_PASS`, `CHECK_CANONICAL_PROJECTION_PASS`, `CHECK_VERIFICATION_HISTORY_PASS`, `CHECK_UNEXPIRED_SCOPES_PASS`.
 
-## Tests
+Der allgemeinere Snapshot-Refresh meldet `PARTIAL`; er umfasst auch alte abgelaufene Anfragen. Die separate Prüfung sämtlicher noch gültiger aktiver Anfragen besteht. Keine Neuerstellung umgeht die Prüfumfangvalidierung.
 
-Bestanden: 14 Unit-/Regressionstests und 7 API-/Datenbanktests in der isolierten lokalen Testdatenbank. TypeScript-Prüfung und Next.js-Produktionsbuild bestanden (ein bereits vorhandener Lint-Hinweis im Gmail-Auth-Code).
+## Grenzen und verbleibender Nachlauf
 
-Unit: `node --import tsx --test tests/verification.test.ts tests/verification-integrity.test.ts`
-Integration: explizite isolierte lokale PostgreSQL-Datenbank über `VERIFICATION_TEST_DATABASE_URL`, `DATABASE_URL` und `WEB_PUBLIC_REPLICA_DATABASE_URL`. Die Integrationstests verweigern fremde/produktive Hosts. Die Tests benötigen die Workflow- und Rate-Limit-Migration sowie drei minimale öffentliche Vertragstabellen. Die Laufumgebung wurde mit PGlite und dessen PostgreSQL-Socket umgesetzt; diese Testhilfen ändern keine Projektabhängigkeiten.
+Horgens in der E-Mail erwähnte frühere Formularübermittlung ist in den geprüften Workflow-Daten nicht nachgewiesen. Sie wird nicht rückwirkend als gespeichert oder bestätigt eingetragen. Belegbare Angaben wurden anhand der Antwort und amtlichen Quellen ergänzt; keine neue Nachfrage versendet.
 
-Kein produktiver E-Mail-Versand und keine produktive Datenkorrektur wurden durch diese Arbeiten ausgeführt. Versand bleibt bis Datenbereinigung, produktivem Speichernachweis und Release blockiert.
+Die Korrekturen liegen in der produktiven kuratierten PostgreSQL-Projektion. Der separate Datenmaster ist über die verfügbare Neon-Verbindung nicht zugänglich. Die private Änderungsablage kennzeichnet deshalb `canonical_reconciliation_required=true`; ein vollständiger Master-Abgleich wird nicht behauptet. Vor einem späteren vollständigen Master-Reimport müssen diese gesicherten Änderungen abgeglichen werden, damit jener sie nicht überschreibt.
 
-## Fortsetzung nach ausdrücklicher Produktionsfreigabe
+Buildlogs enthalten nur PASS/FAIL, keine Datenbankzeilen, Behördenantworten oder privaten Tokens. Ein früherer Audit mit Detailausgaben wurde automatisch abgelehnt und nicht ausgeführt. Der reduzierte Audit wurde erfolgreich ausgeführt.
 
-Die Freigabe für produktiven Audit, Korrekturen und Veröffentlichung wurde erteilt. Der erste Audit mit Detailausgaben wurde wegen Datenschutz in Buildlogs abgelehnt und nicht ausgeführt. Der anschliessende Audit gibt ausschliesslich PASS/FAIL aus und kann Workflow- und öffentliche Datenbank lesen. Für Horgen ist kein übermittelter Request nachgewiesen.
+## Validierung
 
-PR #24 wurde in den Korrekturstand integriert. Die dort bereits freigegebenen Venue-Aliase werden jetzt auch für Behörden-Prüflisten verwendet. URL-Hinweise werden als Notizen erhalten. Bestehende Altwerte werden über dieselben Legacy-Felder wie die öffentliche Projektion gelesen; eindeutig bekannte Ja/Nein- und Zahlwerte werden normalisiert, unklare Werte als Notizen erhalten. Reine Null-Objekte werden nicht bestätigt.
+43 Unit-/Regressionstests und 9 isolierte Datenbank-/Integrationstests bestanden: API-Speicherung, Replay-Abwehr, stabile Horgen-Identitäten und historische Metadatenkorrektur. TypeScript und Next.js-Produktionsbuild bestanden. Integrationstests verweigern produktive Hosts. Keine zusätzlichen Projektabhängigkeiten für die Testdatenbank.
 
-Die produktive Wartung sichert vor jeder Aktualisierung die alte und neue Prüfliste in `verification_snapshot_history`. Nur aktive, nicht widerrufene Requests ohne eingegangene Rückmeldung werden aktualisiert. Bereits eingereichte Antworten bleiben unangetastet. Ein separat gekennzeichneter interner Selbsttest prüft die echte Speicherung und Replay-Abwehr; er erzeugt keine Behördenbestätigung und wird anschliessend widerrufen, seine Vorschläge werden verworfen.
+Die 22 vorigen Versandlinks und ergänzten öffentlichen Detailseiten werden nach dem letzten Release erneut nur lesend geprüft. Private Links werden weder dokumentiert noch eingecheckt.
