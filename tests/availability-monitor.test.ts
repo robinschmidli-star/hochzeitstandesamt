@@ -3,12 +3,13 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { GET } from "../app/api/cron/availability-monitor/route";
 import { evaluateAvailabilityHealth, notifyAvailabilityHealth } from "../lib/availability/monitor";
+import { availabilityMvpSources } from "../lib/availability/mvp-sources";
 import { getAvailabilityPrisma } from "../lib/availability/prisma";
 
 const now = new Date("2026-11-28T04:30:00Z");
 const run = { startedAt: new Date("2026-11-28T03:17:39Z"),
   completedAt: new Date("2026-11-28T03:17:50Z"), status: "success", failedSources: 0 };
-const sources = ["schloss-spiez", "schloss-oberhofen"].map(targetSlug => ({
+const sources = availabilityMvpSources.filter(source => source.active).map(({ targetSlug }) => ({
   targetSlug, lastSuccessAt: run.startedAt, lastError: null as string | null, syncFrequencyMinutes: 1440,
 }));
 const codes = (value: ReturnType<typeof evaluateAvailabilityHealth>) => value.issues.map(issue => issue.code);
@@ -16,7 +17,10 @@ const codes = (value: ReturnType<typeof evaluateAvailabilityHealth>) => value.is
 test("monitor stays healthy only when runs and actual source successes are current", () => {
   assert.equal(evaluateAvailabilityHealth(run, sources, now).healthy, true);
   const stale = sources.map(source => ({ ...source, lastSuccessAt: new Date("2026-11-27T03:59:00Z") }));
-  assert.deepEqual(codes(evaluateAvailabilityHealth(run, stale, now)), ["source_stale", "source_stale"]);
+  assert.deepEqual(codes(evaluateAvailabilityHealth(run, stale, now)), sources.map(() => "source_stale"));
+  const missing = sources.filter(source => source.targetSlug !== "rathaus-aarberg");
+  assert.deepEqual(evaluateAvailabilityHealth(run, missing, now).issues,
+    [{ code: "source_missing_or_inactive", source: "rathaus-aarberg" }]);
   assert.ok(codes(evaluateAvailabilityHealth(null, sources, now)).includes("run_missing_or_overdue"));
   assert.ok(codes(evaluateAvailabilityHealth({ ...run, startedAt: new Date("2026-11-27T03:59:00Z") },
     sources, now)).includes("run_missing_or_overdue"));

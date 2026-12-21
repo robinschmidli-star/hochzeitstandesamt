@@ -95,23 +95,21 @@ export function parseGermanPublishedDates(html: string): NormalizedAvailabilityS
 
 export class AvailabilitySourceError extends Error {}
 
-// The two Bern pages share the same host and its robots.txt specifies 10 seconds.
+// Bern's robots.txt requires 10 seconds between request starts.
 let nextBernRequestAt = 0;
 
 const officialPublishedDatesHtmlConnector: AvailabilityConnector = {
   key: "official-published-dates-html",
-  async fetch(source, signal) {
+  async fetch(source, startRequest) {
     if (new URL(source.sourceUrl).hostname === "www.zivilstand.sid.be.ch") {
-      const now = Date.now();
-      const requestAt = Math.max(now, nextBernRequestAt);
-      nextBernRequestAt = requestAt + 10_000;
-      if (requestAt > now) {
-        const { setTimeout } = await import("node:timers/promises");
-        await setTimeout(requestAt - now, undefined, { signal });
+      // Recheck after waking, even if several timers fired together.
+      while (Date.now() < nextBernRequestAt) {
+        await new Promise(resolve => setTimeout(resolve, nextBernRequestAt - Date.now()));
       }
+      nextBernRequestAt = Date.now() + 10_000;
     }
     const response = await fetch(source.sourceUrl, {
-      signal,
+      signal: startRequest(),
       redirect: "error",
       headers: {
         accept: "text/html,application/xhtml+xml",

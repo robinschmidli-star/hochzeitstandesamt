@@ -55,12 +55,16 @@ function sourceFailureCode(error: unknown, aborted: boolean): SourceFailure["cod
 async function syncSource(source: AvailabilitySourceRecord, sourceErrors: SourceFailure[]) {
   const availabilityPrisma = getAvailabilityPrisma();
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), SOURCE_TIMEOUT_MS);
+  let timeout: ReturnType<typeof setTimeout> | undefined;
   const checkedAt = new Date();
 
   try {
     const connector = getAvailabilityConnector(source);
-    const payload = await connector.fetch(source, controller.signal);
+    // Waiting for the provider's crawl delay must not consume the request timeout.
+    const payload = await connector.fetch(source, () => {
+      timeout = setTimeout(() => controller.abort(), SOURCE_TIMEOUT_MS);
+      return controller.signal;
+    });
     const slots = await connector.normalize(payload, source);
     const existing = await availabilityPrisma.availabilitySlot.findMany({
       where: { sourceId: source.id },
@@ -186,6 +190,7 @@ export async function runAvailabilitySync() {
   const db = getAvailabilityPrisma();
   // The lock transaction reserves one connection. Source writes use independent,
   // short transactions. Transaction pooling and disconnects release this lock.
+  // Five Bern requests: 40s stagger + 25s last request + time for database writes.
   return db.$transaction(async (lock) => {
     const [result] = await lock.$queryRaw<{ acquired: boolean }[]>
       `SELECT pg_try_advisory_xact_lock(1937006964, 19) AS acquired`;
@@ -198,5 +203,5 @@ export async function runAvailabilitySync() {
       data: { status: "failed", completedAt: new Date(), metadata: { error: "Previous sync interrupted" } },
     });
     return syncBatch();
-  }, { timeout: 55_000, maxWait: 2_000 });
+  }, { timeout: 80_000, maxWait: 2_000 });
 }
