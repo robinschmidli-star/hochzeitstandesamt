@@ -9,7 +9,7 @@ function slugify(value: string) {
     .replace(/^-+|-+$/g, "");
 }
 
-export const municipalityPages = swissRegistryOffices.flatMap((office) =>
+const assignments = swissRegistryOffices.flatMap((office) =>
   office.responsibleMunicipalities.map((municipality) => ({
     name: municipality,
     slug: slugify(`${municipality}-${office.canton}`),
@@ -19,6 +19,14 @@ export const municipalityPages = swissRegistryOffices.flatMap((office) =>
   }))
 );
 
+// Multiple offices can list the same municipality. Preserve the route's first match.
+const pagesBySlug = new Map<string, (typeof assignments)[number]>();
+for (const page of assignments) {
+  if (!pagesBySlug.has(page.slug)) pagesBySlug.set(page.slug, page);
+}
+
+export const municipalityPages = Array.from(pagesBySlug.values());
+
 export function getMunicipalityPage(slug: string) {
-  return municipalityPages.find((page) => page.slug === slug);
+  return pagesBySlug.get(slug);
 }
