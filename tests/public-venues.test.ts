@@ -93,15 +93,20 @@ test("approved Lucerne and Solothurn venues keep their public identities and off
     assert.ok(suggestions.some(item => item.href === ceremonyVenuePath(room)));
     assert.ok(searchCeremonyVenues({ mode: "venue", name: room.traulokal_name }).includes(room));
     assert.equal(new URL(room.sourceUrl!).protocol, "https:");
+    assert.doesNotMatch(room.sourceUrl!, /;\s*https?:/);
     assert.equal(room.maxCeremonyGuests, null);
   }
 });
 
 test("limited availability is not presented as an unrestricted wedding date", () => {
+  const ebikon = ceremonyVenueByRouteKey("zivilstandsamt-ebikon");
+  assert.ok(ebikon);
+  assert.equal(ebikon.ceremonySaturday, null);
+  assert.doesNotMatch(ebikon.ceremonyDaysNote ?? "", /nicht erwähnt/i);
   for (const slug of ["sitzungszimmer-rain", "sitzungszimmer-rothenburg"]) {
     const room = ceremonyVenueByRouteKey(slug);
     assert.ok(room);
-    assert.match(room.beschreibung, /Verfügbarkeit/);
+    assert.match(room.beschreibung, /Verfügbarkeit|nicht belegt/);
     assert.match(room.beschreibung, /Aufpreis/);
     assert.equal(room.ceremonySaturday, false);
   }

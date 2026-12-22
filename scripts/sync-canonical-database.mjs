@@ -243,7 +243,15 @@ const ambiguousVenueAssignments = [];
 const venues = [];
 const usedVenueSlugs = new Set();
 for (const row of venueRows) {
-  const profile = row.profile ?? {};
+  const profile = { ...row.profile };
+  // Only normalise the reviewed legacy values. Keep later corrections intact.
+  if (row.id === "2978d14a-db71-5dbb-bdb3-5b2da138642e" && profile.saturday_available === "nicht erwähnt") {
+    delete profile.saturday_available;
+  }
+  if (row.id === "abb7bb69-ba02-5c10-9a17-db92ec7d4b0f" &&
+      profile.source_url === "https://www.emmen.ch/eheundpartnerschaft/2192; https://www.emmen.ch/unterinstanzen/14074") {
+    profile.source_url = "https://www.emmen.ch/eheundpartnerschaft/2192";
+  }
   if (boolean(profile.published) === false) continue;
   const canton = text(row.canton_code || profile.region_code).toUpperCase();
   const officeIds = [...(assignmentsByVenue.get(String(row.id)) ?? [])];
