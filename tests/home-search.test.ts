@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import { buildNameSearchSuggestions, nameMatchRank } from "../lib/name-search";
 import { featuredCeremonyVenues, homepageCeremonyVenues, searchExperienceOffices, searchExperienceResults, searchWeekday } from "../lib/search-experience";
 import { swissRegistryOffices } from "../lib/registry-data";
+import { getMunicipalityPage, municipalityPages } from "../lib/municipalities";
+import buildSitemap from "../app/sitemap";
 import { withAvailableLocalePath } from "../lib/i18n";
 import { discoveryHref, hasActiveSearch, paginateResults, parseSearchParams } from "../lib/discovery";
 import { discoveryMetadata } from "../lib/seo";
@@ -58,6 +60,27 @@ test("search canonicals point to localized homepages and filtered pages are noin
   const sitemap = readFileSync(new URL("../app/sitemap.ts", import.meta.url), "utf8");
   assert.ok(!sitemap.includes('"/search"'));
   assert.ok(!sitemap.includes('"/standesamt-finden"'));
+});
+
+test("each municipality has one sitemap path and keeps its first listed office", () => {
+  const paths = buildSitemap().map(({ url }) => new URL(url).pathname);
+  assert.equal(new Set(paths).size, paths.length);
+  assert.deepEqual(paths.filter(path => path.startsWith("/standesamt/")),
+    municipalityPages.map(page => `/standesamt/${page.slug}`));
+
+  const expected = new Map<string, string>();
+  for (const office of swissRegistryOffices) {
+    for (const name of office.responsibleMunicipalities) {
+      const key = `${office.canton}:${name}`;
+      if (!expected.has(key)) expected.set(key, office.slug);
+    }
+  }
+  assert.equal(municipalityPages.length, expected.size);
+  for (const page of municipalityPages) {
+    const key = `${page.canton}:${page.name}`;
+    assert.equal(getMunicipalityPage(page.slug)?.officeSlug, expected.get(key), key);
+    assert.ok(expected.delete(key), key);
+  }
 });
 
 test("name, town, postcode and venue names use the central search", () => {
