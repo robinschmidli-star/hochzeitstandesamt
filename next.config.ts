@@ -13,10 +13,27 @@ const genevaOfficeSlugs = {
   "d35f7e7c": "service-de-l-etat-civil-de-la-ville-de-geneve-geneve-ge"
 };
 
+const genevaVenueSlugs = {
+  "chene-bougeries-salle-de-12-places-assises": "salle-de-mariage-12-places-chene-bougeries",
+  "chene-bougeries-salle-de-35-places-assises": "salle-de-mariage-35-places-chene-bougeries",
+  "salle-des-mariages-de-carouge-carouge": "salle-des-mariages-de-carouge",
+  "salle-des-mariages-de-troinex": "salle-des-mariages-de-troinex-troinex",
+  "hotel-restaurant-du-parc-des-eaux-vives-geneve": "hotel-restaurant-du-parc-des-eaux-vives",
+  "palais-anna-et-jean-gabriel-eynard-hotel-municipal-geneve": "palais-anna-et-jean-gabriel-eynard-hotel-municipal",
+  "ancienne-mairie-des-eaux-vives-service-de-l-etat-civil-de-geneve": "service-de-l-etat-civil-ancienne-mairie-des-eaux-vives",
+};
+
 const nextConfig: NextConfig = {
   experimental: {},
   async redirects() {
     return [
+      ...Object.entries(genevaVenueSlugs).flatMap(([previous, slug]) =>
+        ["", "/fr", "/it", "/en"].map(prefix => ({
+          source: `${prefix}/trauort/${previous}`,
+          destination: `${prefix}/trauort/${slug}`,
+          permanent: true
+        }))
+      ),
       ...Object.entries(genevaOfficeSlugs).flatMap(([suffix, slug]) =>
         ["", "/fr", "/it", "/en"].map(prefix => ({
           source: `${prefix}/zivilstandsamt/${slug}-${suffix}`,

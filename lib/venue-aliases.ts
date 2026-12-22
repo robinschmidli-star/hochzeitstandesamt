@@ -50,5 +50,13 @@ export const venueAliases: Record<string, string> = {
   "f346ad4f-c79a-5d8f-a022-4a3354d20743": "8ebae545-eed4-5093-93a5-9a0a8d1aafc0",
   "f945ffb9-f031-520d-930d-7037e74b67db": "0542a34c-29bd-57cc-be9b-f2cbf858d899",
   "fc7d5cbe-49e8-5feb-9d85-09f867d3f7a5": "bf757760-4762-51f7-822e-e5a21d195ff4",
+  // Geneva, 2026-12-22. Keep both Chêne-Bougeries rooms distinct.
+  "4504c9d7-771f-5000-b1ab-d312c75fe351": "30c632fb-0f54-5392-8340-66d2acc83fa7",
+  "cda2b2ea-9b72-5979-8ec6-6b8150d41e25": "c5c648b5-1fff-5d85-8635-87211384b7a7",
+  "4555b849-5f50-575e-bb42-2ab81bc8e45a": "16c1cdab-0872-50fc-8a24-56ebf003dcd4",
+  "597e72f2-2055-5688-aafb-02b623da802b": "b784419a-db40-5d00-af0a-39152e12e0ad",
+  "5ff1e3f6-1833-50b5-80d2-30cfedba3636": "06cfdef3-3ffd-5c0b-9e21-eb4d0ab4e86e",
+  "5af1d23d-4dc7-596d-a6f1-48ca1e96e1d8": "3de816d9-574a-55f9-aa0c-090a8d22f3fe",
+  "5f9df61d-463d-5b9d-9f21-82ff308ff2d9": "4d3348e3-5860-581c-8506-d2b31ff0440c",
 };
 export function canonicalVenueId(id: string) { return Object.hasOwn(venueAliases, id) ? venueAliases[id] : id; }
