@@ -119,6 +119,31 @@ test("Geneva venue aliases retain the correct room, language and saved UUID", as
   assert.deepEqual(aliases.slice(4).map(([id]) => ceremonyVenueByRouteKey(id)?.ceremonySaturday), [false, false, true]);
 });
 
+test("Lema resolves the former municipal entries without merging namesakes elsewhere", async () => {
+  const pairs = [
+    ["e1e46119-e033-5a81-b718-7cfad332fe6e", "fondazione-cattaneo-ti", "fondazione-cattaneo", "Lema (Bedigliora)"],
+    ["38dafcf9-d764-5e3d-8c2b-64365e364eb1", "sala-municipale-ti-38dafcf9", "sala-municipale-ti-0ed899dc", "Lema (Astano)"],
+    ["7176087a-1f98-51b1-b57a-7f47d48d891e", "sala-consiglio-comunale-ti-7176087a", "sala-consiglio-comunale-ti-4d9d9fb8", "Lema (Bedigliora)"],
+  ];
+  const paths = new Set(buildSitemap().map(page => new URL(page.url).pathname));
+  assert.ok(nextConfig.redirects);
+  const rules = await nextConfig.redirects();
+  for (const [id, previous, slug, place] of pairs) {
+    const venue = ceremonyVenueByRouteKey(id);
+    assert.equal(venue?.slug, slug);
+    assert.equal(venue?.ort, place);
+    assert.ok(!publicCeremonyVenues.some(v => v.canonicalId === id || v.slug === previous));
+    for (const prefix of ["", "/fr", "/it", "/en"]) {
+      const source = `${prefix}/trauort/${previous}`;
+      const destination = `${prefix}/trauort/${slug}`;
+      assert.ok(!paths.has(source) && paths.has(destination));
+      assert.deepEqual(rules.filter(r => r.source === source), [{ source, destination, permanent: true }]);
+    }
+  }
+  assert.equal(ceremonyVenueByRouteKey("fondazione-cattaneo")?.maxCeremonyGuests, 80);
+  assert.ok(publicCeremonyVenues.filter(v => v.traulokal_name === "Sala Consiglio Comunale").length > 1);
+});
+
 test("each municipality has one sitemap path and keeps its first listed office", () => {
   const paths = buildSitemap().map(({ url }) => new URL(url).pathname);
   assert.equal(new Set(paths).size, paths.length);

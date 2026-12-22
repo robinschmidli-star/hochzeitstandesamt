@@ -58,5 +58,9 @@ export const venueAliases: Record<string, string> = {
   "5ff1e3f6-1833-50b5-80d2-30cfedba3636": "06cfdef3-3ffd-5c0b-9e21-eb4d0ab4e86e",
   "5af1d23d-4dc7-596d-a6f1-48ca1e96e1d8": "3de816d9-574a-55f9-aa0c-090a8d22f3fe",
   "5f9df61d-463d-5b9d-9f21-82ff308ff2d9": "4d3348e3-5860-581c-8506-d2b31ff0440c",
+  // Lema, 2026-12-22. Astano and Bedigliora also appeared under the merged municipality.
+  "e1e46119-e033-5a81-b718-7cfad332fe6e": "b0f4f16e-f2b0-593c-b1da-2fea07526033",
+  "38dafcf9-d764-5e3d-8c2b-64365e364eb1": "0ed899dc-431a-5446-8010-b9fdc974c509",
+  "7176087a-1f98-51b1-b57a-7f47d48d891e": "4d9d9fb8-7888-55be-b73d-672c920b08ec",
 };
 export function canonicalVenueId(id: string) { return Object.hasOwn(venueAliases, id) ? venueAliases[id] : id; }

@@ -13,7 +13,10 @@ const genevaOfficeSlugs = {
   "d35f7e7c": "service-de-l-etat-civil-de-la-ville-de-geneve-geneve-ge"
 };
 
-const genevaVenueSlugs = {
+const legacyVenueSlugs = {
+  "fondazione-cattaneo-ti": "fondazione-cattaneo",
+  "sala-municipale-ti-38dafcf9": "sala-municipale-ti-0ed899dc",
+  "sala-consiglio-comunale-ti-7176087a": "sala-consiglio-comunale-ti-4d9d9fb8",
   "chene-bougeries-salle-de-12-places-assises": "salle-de-mariage-12-places-chene-bougeries",
   "chene-bougeries-salle-de-35-places-assises": "salle-de-mariage-35-places-chene-bougeries",
   "salle-des-mariages-de-carouge-carouge": "salle-des-mariages-de-carouge",
@@ -27,7 +30,7 @@ const nextConfig: NextConfig = {
   experimental: {},
   async redirects() {
     return [
-      ...Object.entries(genevaVenueSlugs).flatMap(([previous, slug]) =>
+      ...Object.entries(legacyVenueSlugs).flatMap(([previous, slug]) =>
         ["", "/fr", "/it", "/en"].map(prefix => ({
           source: `${prefix}/trauort/${previous}`,
           destination: `${prefix}/trauort/${slug}`,
