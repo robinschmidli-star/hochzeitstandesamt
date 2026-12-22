@@ -26,7 +26,8 @@ function regionalCalendars(
     providerType: "html",
     connectorKey: "regional-published-dates-html",
     sourceQuality: "official_webpage",
-    active: true,
+    // Keep the six Jura records for upsert, but pause sync after the hosted HTTP 403.
+    active: jurisdiction !== "JU",
     syncFrequencyMinutes: 1440,
     metadata: { mvp: true, jurisdiction, office, officeId, section },
   } as const));

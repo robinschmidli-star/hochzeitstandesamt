@@ -76,7 +76,7 @@ const reviewedDays = new Map<string, number>([
 
 function reviewedCalendars(probeBernLive: boolean): Evidence[] {
   return availabilityMvpSources.flatMap(source => {
-    if (!source.active || (probeBernLive && source.metadata.jurisdiction === "BE")) return [];
+    if (source.providerType !== "html" || (probeBernLive && source.metadata.jurisdiction === "BE")) return [];
     const published_days = reviewedDays.get(source.targetSlug);
     if (!published_days) return [];
     const { office } = source.metadata;
@@ -90,7 +90,8 @@ function reviewedCalendars(probeBernLive: boolean): Evidence[] {
       provider: source.metadata.jurisdiction === "BE" ? "Kanton Bern · Zivilstand (HTML)" : new URL(source.sourceUrl).hostname,
       published_days,
       active_in_registry: source.active, public_availability_verified: false,
-      reason: `Amtliche Jahresliste für ${office}, ${section}. Kein Nachweis freier Uhrzeiten.`,
+      reason: `Amtliche Jahresliste für ${office}, ${section}. Kein Nachweis freier Uhrzeiten.` +
+        (source.active ? "" : " Abgleich pausiert nach HTTP 403 in der Preview. Nutzungsrechte offen."),
     }];
   });
 }
@@ -202,7 +203,8 @@ async function main() {
         (b.published_days ?? 0) - (a.published_days ?? 0)),
       ...evidence.filter(source => source.checked && source.calendar_status === "booking"),
     ].slice(0, 20).map(source => ({ ...source, readiness: source.active_in_registry ? "existing" :
-      source.calendar_status === "booking" ? "public_endpoint_and_policy_unverified" : "pilot_candidate" })),
+      source.calendar_status === "booking" ? "public_endpoint_and_policy_unverified" :
+      availabilityMvpSources.some(s => !s.active && s.targetSlug === source.target_slug) ? "paused" : "pilot_candidate" })),
     bern_policy: { robots_url: bernRobotsUrl, terms_url: bernTermsUrl, crawl_delay_seconds: 10,
       scope: "Nur einzelne Datumsfakten prüfen; keine HTML-Kopien, Bilder, Buchungsformulare oder externen Links." },
     failed_checks: evidence.filter(source => source.calendar_status === "unverified"),

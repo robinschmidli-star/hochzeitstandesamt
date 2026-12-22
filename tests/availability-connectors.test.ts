@@ -121,7 +121,10 @@ for (const [slug, booked, unmarked, bookedKey, unknownKey] of [
 
 test("regional sources are bound to existing IDs, with no automated Winterthur or booking requests", () => {
   const active = availabilityMvpSources.filter(s => s.active);
-  assert.equal(new Set(active.map(s => s.targetSlug)).size, 17);
+  assert.equal(new Set(active.map(s => s.targetSlug)).size, 11);
+  const jura = availabilityMvpSources.filter(s => s.metadata.jurisdiction === "JU");
+  assert.equal(jura.length, 6);
+  assert.ok(jura.every(s => !s.active));
   assert.ok(!active.some(s => /winterthur|planyo/i.test(s.sourceUrl)));
   for (const source of regionalCalendarSources) {
     const office = swissRegistryOffices.find(o => o.canonicalId === source.metadata.officeId);

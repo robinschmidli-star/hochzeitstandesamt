@@ -166,8 +166,6 @@ test("sync isolates source failures, preserves stale data and finalizes failed b
     const starts: number[] = [];
     const pages = new Map<string, number>();
     const responses: Record<string, string> = {
-      "www.jura.ch": regionalCalendarSources.filter(s => s.metadata.jurisdiction === "JU")
-        .map(s => `<h4>${s.metadata.section}</h4><tr><th>Dates de cérémonie</th><td><p>2027</p><p>6 mars</p></td></tr>`).join(""),
       "www.ur.ch": ["Schloss A Pro", "Schloss Rudenz", "Suworov-Haus"].map(room =>
         `<p>Verfügbare Daten "${room}" im Jahr 2027:</p><table><tr><td>Freitag, 15. Januar 2027</td></tr></table>`).join(""),
       "www.rapperswil-jona.ch": "<p>Im Jahr 2027 werden im Schloss Rapperswil folgende Samstagstrauungen angeboten:</p><ul><li>Samstag, 9. Januar 2027</li></ul>",
@@ -201,8 +199,9 @@ test("sync isolates source failures, preserves stale data and finalizes failed b
     assert.deepEqual(starts, [0, 10_000, 20_000, 30_000, 40_000]);
     t.mock.timers.tick(24_999);
     const result = await pending;
-    assert.equal(result.successfulSources, 17);
-    assert.equal(pages.size, 10);
+    assert.equal(result.successfulSources, 11);
+    assert.equal(pages.size, 9);
+    assert.ok(![...pages.keys()].some(url => new URL(url).hostname === "www.jura.ch"));
     assert.ok([...pages.values()].every(count => count === 1));
     assert.equal(result.failedSources, 0);
     assert.equal(updates.at(-1)?.metadata.sourceErrors, undefined);
