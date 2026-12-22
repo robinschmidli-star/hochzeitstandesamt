@@ -6,6 +6,9 @@ import { featuredCeremonyVenues, homepageCeremonyVenues, searchExperienceOffices
 import { swissRegistryOffices } from "../lib/registry-data";
 import { getMunicipalityPage, municipalityPages } from "../lib/municipalities";
 import buildSitemap from "../app/sitemap";
+import nextConfig from "../next.config";
+import { officeMapPoints } from "../lib/office-map-points";
+import { publicCeremonyVenues } from "../lib/public-venues";
 import { withAvailableLocalePath } from "../lib/i18n";
 import { discoveryHref, hasActiveSearch, paginateResults, parseSearchParams } from "../lib/discovery";
 import { discoveryMetadata } from "../lib/seo";
@@ -60,6 +63,32 @@ test("search canonicals point to localized homepages and filtered pages are noin
   const sitemap = readFileSync(new URL("../app/sitemap.ts", import.meta.url), "utf8");
   assert.ok(!sitemap.includes('"/search"'));
   assert.ok(!sitemap.includes('"/standesamt-finden"'));
+});
+
+test("Geneva keeps nine offices, all municipalities and every legacy office link", async () => {
+  const offices = swissRegistryOffices.filter(office => office.canton === "GE");
+  const slugs = new Set(offices.map(office => office.slug));
+  assert.equal(offices.length, 9);
+  assert.equal(searchExperienceOffices({ canton: "GE" }).length, 9);
+  assert.equal(municipalityPages.filter(page => page.canton === "GE").length, 45);
+  assert.deepEqual(officeMapPoints.filter(p => p.canton === "GE").map(p => p.slug).sort(), [...slugs].sort());
+
+  const paths = new Set(buildSitemap().map(page => new URL(page.url).pathname));
+  assert.ok(nextConfig.redirects);
+  const redirects = (await nextConfig.redirects()).filter(r => r.source.includes("/zivilstandsamt/"));
+  for (const slug of slugs) {
+    for (const prefix of ["", "/fr", "/it", "/en"]) {
+      const target = `${prefix}/zivilstandsamt/${slug}`;
+      const rules = redirects.filter(rule => rule.destination === target);
+      assert.equal(rules.length, 1, target);
+      assert.equal(rules[0].permanent, true);
+      assert.match(rules[0].source, new RegExp(`^${target}-[0-9a-f]{8}$`));
+      assert.ok(paths.has(target) && !paths.has(rules[0].source));
+    }
+  }
+  const rooms = publicCeremonyVenues.filter(venue => venue.kanton === "GE");
+  assert.ok(rooms.length >= 27);
+  assert.ok(rooms.every(room => offices.some(office => office.canonicalId === room.standesamt_id)));
 });
 
 test("each municipality has one sitemap path and keeps its first listed office", () => {

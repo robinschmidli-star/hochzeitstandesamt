@@ -369,62 +369,6 @@ export const officeMapPoints = [
     "precision": "postal-code"
   },
   {
-    "slug": "arrondissement-de-l-etat-civil-chene-bougeries-voirons-chene-bougeries-ge-b4244918",
-    "canton": "GE",
-    "x": 52.5,
-    "y": 484.7,
-    "sourceName": "Chêne-Bougeries",
-    "precision": "postal-code"
-  },
-  {
-    "slug": "arrondissement-de-l-etat-civil-cologny-campagne-et-rive-gauche-du-lac-vesenaz-ge-4160c25f",
-    "canton": "GE",
-    "x": 55.5,
-    "y": 477,
-    "sourceName": "Vésenaz",
-    "precision": "postal-code"
-  },
-  {
-    "slug": "arrondissement-de-l-etat-civil-pregny-chambesy-rive-droite-du-lac-chambesy-ge-bb46004d",
-    "canton": "GE",
-    "x": 40.4,
-    "y": 476.6,
-    "sourceName": "Chambésy",
-    "precision": "postal-code"
-  },
-  {
-    "slug": "arrondissement-de-l-etat-civil-de-bernex-bernex-ge-009d6565",
-    "canton": "GE",
-    "x": 24.2,
-    "y": 490.9,
-    "sourceName": "Bernex",
-    "precision": "postal-code"
-  },
-  {
-    "slug": "arrondissement-de-l-etat-civil-de-chene-bourg-chene-bourg-ge-66f1e848",
-    "canton": "GE",
-    "x": 53.1,
-    "y": 486.2,
-    "sourceName": "Chêne-Bourg",
-    "precision": "postal-code"
-  },
-  {
-    "slug": "arrondissement-de-l-etat-civil-de-lancy-grand-lancy-ge-46f3b13a",
-    "canton": "GE",
-    "x": 35.7,
-    "y": 490,
-    "sourceName": "Grand-Lancy",
-    "precision": "postal-code"
-  },
-  {
-    "slug": "arrondissement-de-l-etat-civil-de-meyrin-meyrin-ge-21679e0e",
-    "canton": "GE",
-    "x": 25.2,
-    "y": 478.4,
-    "sourceName": "Meyrin",
-    "precision": "postal-code"
-  },
-  {
     "slug": "office-de-l-etat-civil-de-carouge-carouge-ge",
     "canton": "GE",
     "x": 40.2,
@@ -433,23 +377,7 @@ export const officeMapPoints = [
     "precision": "postal-code"
   },
   {
-    "slug": "office-de-l-etat-civil-de-carouge-carouge-ge-6f56b27b",
-    "canton": "GE",
-    "x": 40.2,
-    "y": 490,
-    "sourceName": "Carouge",
-    "precision": "postal-code"
-  },
-  {
     "slug": "service-de-l-etat-civil-de-la-ville-de-geneve-geneve-ge",
-    "canton": "GE",
-    "x": 45.2,
-    "y": 484.2,
-    "sourceName": "Genève",
-    "precision": "postal-code"
-  },
-  {
-    "slug": "service-de-l-etat-civil-de-la-ville-de-geneve-geneve-ge-d35f7e7c",
     "canton": "GE",
     "x": 45.2,
     "y": 484.2,

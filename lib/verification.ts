@@ -55,7 +55,8 @@ export async function buildOfficeSnapshot(officeId: string, onlyVenueId?: string
     FROM web_public_offices o
     LEFT JOIN web_public_venue_office_assignments a ON a.office_id=o.id
     LEFT JOIN web_public_venues v ON v.id=a.venue_id AND COALESCE(v.profile->>'published','true') <> 'false' AND COALESCE(v.profile->>'publication_locked','false') <> 'true' AND ($2::uuid IS NULL OR v.id=$2::uuid)
-    WHERE o.id=$1::uuid GROUP BY o.id,o.name,o.website,o.profile
+    WHERE o.id=$1::uuid AND COALESCE(o.profile->>'published','true') <> 'false'
+    GROUP BY o.id,o.name,o.website,o.profile
   `,[officeId,onlyVenueId ?? null]);
   const row = result.rows[0];
   if (!row || (onlyVenueId && !row.venues?.length)) return null;
@@ -121,4 +122,9 @@ export async function publicVenueVerification(venueId: string) {
   } catch { return null; }
 }
 
-export async function publicOfficesForVerification(){ const result=await replicaPool().query<{id:string;name:string}>("SELECT id::text,name FROM web_public_offices ORDER BY name"); return result.rows; }
+export async function publicOfficesForVerification() {
+  const result = await replicaPool().query<{id:string;name:string}>(
+    "SELECT id::text,name FROM web_public_offices WHERE COALESCE(profile->>'published','true') <> 'false' ORDER BY name"
+  );
+  return result.rows;
+}
