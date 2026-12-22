@@ -87,7 +87,9 @@ let assignmentRows;
 let mediaRows;
 try {
   await client.query("BEGIN READ ONLY");
-  officeRows = (await client.query("SELECT * FROM web_public_offices ORDER BY canton_code, name, id")).rows;
+  officeRows = (await client.query(
+    "SELECT * FROM web_public_offices WHERE COALESCE(profile->>'published','true') <> 'false' ORDER BY canton_code, name, id"
+  )).rows;
   venueRows = (await client.query("SELECT * FROM web_public_venues ORDER BY canton_code, name, id")).rows;
   assignmentRows = (
     await client.query(
