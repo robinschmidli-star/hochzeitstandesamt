@@ -8,7 +8,7 @@ import { getMunicipalityPage, municipalityPages } from "../lib/municipalities";
 import buildSitemap from "../app/sitemap";
 import nextConfig from "../next.config";
 import { officeMapPoints } from "../lib/office-map-points";
-import { publicCeremonyVenues } from "../lib/public-venues";
+import { ceremonyVenueByRouteKey, publicCeremonyVenues } from "../lib/public-venues";
 import { withAvailableLocalePath } from "../lib/i18n";
 import { discoveryHref, hasActiveSearch, paginateResults, parseSearchParams } from "../lib/discovery";
 import { discoveryMetadata } from "../lib/seo";
@@ -87,8 +87,36 @@ test("Geneva keeps nine offices, all municipalities and every legacy office link
     }
   }
   const rooms = publicCeremonyVenues.filter(venue => venue.kanton === "GE");
-  assert.ok(rooms.length >= 27);
+  assert.ok(rooms.length >= 20);
   assert.ok(rooms.every(room => offices.some(office => office.canonicalId === room.standesamt_id)));
+});
+
+test("Geneva venue aliases retain the correct room, language and saved UUID", async () => {
+  const aliases = [
+    ["4504c9d7-771f-5000-b1ab-d312c75fe351", "chene-bougeries-salle-de-12-places-assises", "salle-de-mariage-12-places-chene-bougeries"],
+    ["cda2b2ea-9b72-5979-8ec6-6b8150d41e25", "chene-bougeries-salle-de-35-places-assises", "salle-de-mariage-35-places-chene-bougeries"],
+    ["4555b849-5f50-575e-bb42-2ab81bc8e45a", "salle-des-mariages-de-carouge-carouge", "salle-des-mariages-de-carouge"],
+    ["597e72f2-2055-5688-aafb-02b623da802b", "salle-des-mariages-de-troinex", "salle-des-mariages-de-troinex-troinex"],
+    ["5ff1e3f6-1833-50b5-80d2-30cfedba3636", "hotel-restaurant-du-parc-des-eaux-vives-geneve", "hotel-restaurant-du-parc-des-eaux-vives"],
+    ["5af1d23d-4dc7-596d-a6f1-48ca1e96e1d8", "palais-anna-et-jean-gabriel-eynard-hotel-municipal-geneve", "palais-anna-et-jean-gabriel-eynard-hotel-municipal"],
+    ["5f9df61d-463d-5b9d-9f21-82ff308ff2d9", "ancienne-mairie-des-eaux-vives-service-de-l-etat-civil-de-geneve", "service-de-l-etat-civil-ancienne-mairie-des-eaux-vives"],
+  ];
+  const paths = new Set(buildSitemap().map(page => new URL(page.url).pathname));
+  assert.ok(nextConfig.redirects);
+  const rules = await nextConfig.redirects();
+  for (const [id, previous, slug] of aliases) {
+    const venue = ceremonyVenueByRouteKey(id);
+    assert.equal(venue?.slug, slug);
+    assert.ok(!publicCeremonyVenues.some(v => v.canonicalId === id || v.slug === previous));
+    for (const prefix of ["", "/fr", "/it", "/en"]) {
+      const source = `${prefix}/trauort/${previous}`;
+      const destination = `${prefix}/trauort/${slug}`;
+      assert.ok(!paths.has(source) && paths.has(destination));
+      assert.deepEqual(rules.filter(r => r.source === source), [{ source, destination, permanent: true }]);
+    }
+  }
+  assert.deepEqual(aliases.slice(0, 2).map(([id]) => ceremonyVenueByRouteKey(id)?.maxCeremonyGuests), [12, 35]);
+  assert.deepEqual(aliases.slice(4).map(([id]) => ceremonyVenueByRouteKey(id)?.ceremonySaturday), [false, false, true]);
 });
 
 test("each municipality has one sitemap path and keeps its first listed office", () => {
