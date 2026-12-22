@@ -67,6 +67,55 @@ test("Bellinzona's four former town halls have distinct routes and searchable na
   }
 });
 
+test("approved Lucerne and Solothurn venues keep their public identities and offices", () => {
+  const venues = [
+    ["sitzungszimmer-gemeinderat-doppleschwand", "b9d34879-1cfd-5be3-bc55-9a27c004fa2d", "5415bfb3-8577-594c-841b-4f44e364d982"],
+    ["sitzungszimmer-gemeinderat-entlebuch", "0123c31d-43f8-51b8-9a17-1be6c957c779", "5415bfb3-8577-594c-841b-4f44e364d982"],
+    ["sitzungszimmer-gemeinderat-escholzmatt-marbach", "223e325c-55c5-5c53-9993-bd098815f2b6", "5415bfb3-8577-594c-841b-4f44e364d982"],
+    ["sitzungszimmer-gemeinderat-fluehli", "f652bc01-903d-56b8-aaa4-ff2bef87eabd", "5415bfb3-8577-594c-841b-4f44e364d982"],
+    ["sitzungszimmer-gemeinderat-hasle", "00936443-4323-5c72-ac19-75fbd846087c", "5415bfb3-8577-594c-841b-4f44e364d982"],
+    ["sitzungszimmer-gemeinderat-romoos", "72f5be96-e723-50ac-bf70-3e1ddded66b3", "5415bfb3-8577-594c-841b-4f44e364d982"],
+    ["sitzungszimmer-gemeinderat-ruswil", "00ae9c48-cd82-5133-a2f4-eb071e985c12", "5415bfb3-8577-594c-841b-4f44e364d982"],
+    ["sitzungszimmer-gemeinderat-schuepfheim", "c81e8bcd-69d5-5ff5-a007-c54764824573", "5415bfb3-8577-594c-841b-4f44e364d982"],
+    ["sitzungszimmer-gemeinderat-werthenstein", "dc60d779-db82-541c-aaa2-a2191baabf7b", "5415bfb3-8577-594c-841b-4f44e364d982"],
+    ["trauzimmer-verwaltungsgebaude-emmen", "abb7bb69-ba02-5c10-9a17-db92ec7d4b0f", "877fabc2-4a59-5a6a-a5f7-de779e9457a4"],
+    ["sitzungszimmer-rain", "08b429a8-8b10-5490-8786-c10ee99926e6", "877fabc2-4a59-5a6a-a5f7-de779e9457a4"],
+    ["sitzungszimmer-rothenburg", "a212bed3-0edb-5b10-ab1d-c2ace3a9a65b", "877fabc2-4a59-5a6a-a5f7-de779e9457a4"],
+    ["zivilstandsamt-ebikon", "2978d14a-db71-5dbb-bdb3-5b2da138642e", "798e435c-fcf8-5f04-8456-90ca3f4be005"],
+    ["burgerhaus-grenchen-burgerratszimmer", "ff360ef6-a0b6-56ee-8b06-cae0bb13a37e", "0fc8ce53-0703-5f31-a8ca-9e5709c4d33d"]
+  ];
+  const suggestions = buildNameSearchSuggestions();
+  for (const [slug, id, officeId] of venues) {
+    const room = ceremonyVenueByRouteKey(slug);
+    assert.ok(room, slug);
+    assert.equal(room.canonicalId, id);
+    assert.equal(room.standesamt_id, officeId);
+    assert.ok(suggestions.some(item => item.href === ceremonyVenuePath(room)));
+    assert.ok(searchCeremonyVenues({ mode: "venue", name: room.traulokal_name }).includes(room));
+    assert.equal(new URL(room.sourceUrl!).protocol, "https:");
+    assert.doesNotMatch(room.sourceUrl!, /;\s*https?:/);
+    assert.equal(room.maxCeremonyGuests, null);
+  }
+});
+
+test("limited availability is not presented as an unrestricted wedding date", () => {
+  const ebikon = ceremonyVenueByRouteKey("zivilstandsamt-ebikon");
+  assert.ok(ebikon);
+  assert.equal(ebikon.ceremonySaturday, null);
+  assert.doesNotMatch(ebikon.ceremonyDaysNote ?? "", /nicht erwähnt/i);
+  for (const slug of ["sitzungszimmer-rain", "sitzungszimmer-rothenburg"]) {
+    const room = ceremonyVenueByRouteKey(slug);
+    assert.ok(room);
+    assert.match(room.beschreibung, /Verfügbarkeit|nicht belegt/);
+    assert.match(room.beschreibung, /Aufpreis/);
+    assert.equal(room.ceremonySaturday, false);
+  }
+  const grenchen = ceremonyVenueByRouteKey("burgerhaus-grenchen-burgerratszimmer");
+  assert.ok(grenchen);
+  assert.equal(grenchen.ceremonyFriday, null);
+  assert.match(grenchen.ceremonyDaysNote ?? "", /Freitag pro Monat/);
+});
+
 test("distinct canonical venues are never collapsed by similar names", () => {
   const result = dedupePublicVenues([
     venue({ canonicalId: "a", officialConfirmed: true, adresse: "", maxCeremonyGuests: 20 }),
