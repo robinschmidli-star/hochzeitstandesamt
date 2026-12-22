@@ -116,6 +116,34 @@ test("limited availability is not presented as an unrestricted wedding date", ()
   assert.match(grenchen.ceremonyDaysNote ?? "", /Freitag pro Monat/);
 });
 
+test("official Aargau and Dietikon rooms keep distinct localities and responsible offices", () => {
+  const rooms = [
+    ["ortsmuseum-urdorf", "62218927-26b9-5529-b54e-1a99290c17b2", "Urdorf", "ZH"],
+    ["ortsmuseum-unterengstringen", "62218927-26b9-5529-b54e-1a99290c17b2", "Unterengstringen", "ZH"],
+    ["rathaus-lenzburg-lenzia-zimmer", "e2913c48-d17d-5b80-8b6e-5c58ce073f5a", "Lenzburg", "AG"],
+    ["kloster-muri-erdgeschoss", "057223a0-cb53-5c2d-ac13-ee692146fb49", "Muri", "AG"],
+    ["schloss-schoftland-gemeinderatszimmer", "ad1f26b9-1ab4-565d-bf89-e66b74ed0571", "Schöftland", "AG"],
+    ["kloster-fahr-abtstube", "509f4b03-72a2-536e-89c9-e56e1d66a467", "Kloster Fahr", "AG"],
+    ["propsteisaal-bad-zurzach", "a826a5e4-70f7-5b43-ac75-52c19f903451", "Bad Zurzach", "AG"],
+    ["propsteisaal-wislikofen", "a826a5e4-70f7-5b43-ac75-52c19f903451", "Wislikofen", "AG"]
+  ];
+  for (const [slug, office, place, canton] of rooms) {
+    const room = ceremonyVenueByRouteKey(slug);
+    assert.ok(room, slug);
+    assert.equal(room.standesamt_id, office);
+    assert.equal(room.ort, place);
+    assert.equal(room.kanton, canton);
+    assert.equal(room.officialConfirmed, true);
+    assert.match(room.sourceUrl ?? "", /^https:\/\/www\.[a-z]+\.ch\//);
+    assert.ok(searchCeremonyVenues({ mode: "venue", name: room.traulokal_name })
+      .some(hit => hit.canonicalId === room.canonicalId));
+  }
+  const abtstube = ceremonyVenueByRouteKey("kloster-fahr-abtstube")!;
+  assert.equal(abtstube.maxCeremonyGuests, null);
+  assert.match(abtstube.capacityNote ?? "", /7 Gäste zusätzlich/);
+  assert.equal(ceremonyVenueByRouteKey("rathaus-lenzburg-lenzia-zimmer")?.maxCeremonyGuests, null);
+});
+
 test("distinct canonical venues are never collapsed by similar names", () => {
   const result = dedupePublicVenues([
     venue({ canonicalId: "a", officialConfirmed: true, adresse: "", maxCeremonyGuests: 20 }),
