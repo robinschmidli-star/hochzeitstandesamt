@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { isAvailabilitySourceDue, runAvailabilitySync } from "../lib/availability/sync";
 import { getAvailabilityPrisma } from "../lib/availability/prisma";
-import { availabilityMvpSources } from "../lib/availability/mvp-sources";
+import { availabilityMvpSources, regionalCalendarSources } from "../lib/availability/mvp-sources";
 
 test("allows a minute of daily scheduling jitter without making an immediate retry due", () => {
   const checkedAt = new Date("2026-11-15T03:00:00.500Z");
@@ -138,14 +138,51 @@ test("sync isolates source failures, preserves stale data and finalizes failed b
     ]);
   });
 
-  await t.test("all five Bern requests respect the crawl delay and get their own timeout", async t => {
+  await t.test("shared pages isolate a missing room and do not retry a failed request per venue", async t => {
+    const jura = regionalCalendarSources.filter(s => s.metadata.jurisdiction === "JU");
+    sources = jura.map(s => ({ ...s, id: s.targetSlug, lastCheckedAt: null }));
+    const before = replaced.length;
+    let requests = 0;
+    t.mock.method(globalThis, "fetch", async () => {
+      requests++;
+      if (requests === 2) return new Response("", { status: 503 });
+      return new Response(`<h4>${jura[0].metadata.section}</h4><table><tr><th>Dates de cérémonie</th>
+        <td><p>2027</p><p>6 mars</p></td></tr></table>`);
+    });
+    const first = await runAvailabilitySync();
+    assert.equal(requests, 1);
+    assert.equal(first.successfulSources, 1);
+    assert.equal(first.failedSources, jura.length - 1);
+    const second = await runAvailabilitySync();
+    assert.equal(requests, 2);
+    assert.equal(second.failedSources, jura.length);
+    assert.deepEqual(replaced.slice(before), [jura[0].targetSlug]);
+  });
+
+  await t.test("regional pages run alongside the five staggered Bern requests with independent timeouts", async t => {
     const start = Date.UTC(2026, 11, 21, 3, 17);
     t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: start });
     sources = availabilityMvpSources.filter(s => s.active).map(s => ({ ...s, id: s.targetSlug, lastCheckedAt: null }));
     const starts: number[] = [];
+    const pages = new Map<string, number>();
+    const responses: Record<string, string> = {
+      "www.jura.ch": regionalCalendarSources.filter(s => s.metadata.jurisdiction === "JU")
+        .map(s => `<h4>${s.metadata.section}</h4><tr><th>Dates de cérémonie</th><td><p>2027</p><p>6 mars</p></td></tr>`).join(""),
+      "www.ur.ch": ["Schloss A Pro", "Schloss Rudenz", "Suworov-Haus"].map(room =>
+        `<p>Verfügbare Daten "${room}" im Jahr 2027:</p><table><tr><td>Freitag, 15. Januar 2027</td></tr></table>`).join(""),
+      "www.rapperswil-jona.ch": "<p>Im Jahr 2027 werden im Schloss Rapperswil folgende Samstagstrauungen angeboten:</p><ul><li>Samstag, 9. Januar 2027</li></ul>",
+      "www.zollikon.ch": "<h2>Ziviltrauung Samstag</h2><p>Samstagstermine</p><table><tr><td>2027</td></tr><tr><td>15. Mai 2027</td></tr></table>",
+      "www.lancy.ch": "<h4>2027</h4><ul><li>Lancy : samedi 24 avril 2027</li></ul>",
+    };
     t.mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
-      assert.equal(new URL(url).hostname, "www.zivilstand.sid.be.ch");
       assert.equal(options.redirect, "error");
+      const host = new URL(url).hostname;
+      pages.set(url, (pages.get(url) ?? 0) + 1);
+      if (host !== "www.zivilstand.sid.be.ch") {
+        assert.ok(responses[host]);
+        assert.equal(Date.now(), start);
+        return new Response(responses[host]);
+      }
       starts.push(Date.now() - start);
       if (starts.length === 5) await new Promise(resolve => setTimeout(resolve, 24_999));
       options.signal?.throwIfAborted();
@@ -164,7 +201,9 @@ test("sync isolates source failures, preserves stale data and finalizes failed b
     assert.deepEqual(starts, [0, 10_000, 20_000, 30_000, 40_000]);
     t.mock.timers.tick(24_999);
     const result = await pending;
-    assert.equal(result.successfulSources, 5);
+    assert.equal(result.successfulSources, 17);
+    assert.equal(pages.size, 10);
+    assert.ok([...pages.values()].every(count => count === 1));
     assert.equal(result.failedSources, 0);
     assert.equal(updates.at(-1)?.metadata.sourceErrors, undefined);
   });

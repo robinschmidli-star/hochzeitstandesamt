@@ -7,6 +7,7 @@ type CalendarStatus = "api" | "ics" | "booking" | "published_dates_html" | "manu
 
 interface Evidence {
   office_id: string;
+  target_slug?: string;
   calendar_status: CalendarStatus;
   calendar_url: string | null;
   checked_at: string;
@@ -50,6 +51,49 @@ const manualReviews = [
     "https://www.vd.ch/population/etat-civil/mariage/informations-complementaires-concernant-la-procedure-de-mariage",
     "État de Vaud", "Amtliche Verfahrensbeschreibung nennt Vorreservation unter Voraussetzungen und die Terminvereinbarung im Verfahren."],
 ] as const;
+
+// Snapshot of the 2026-12-22 production check (Bern, PR #23) and isolated HTML checks.
+// The optional Bern probe replaces its snapshot. New targets need their own evidence.
+const reviewedDays = new Map<string, number>([
+  ["schloss-spiez", 24],
+  ["schloss-oberhofen", 20],
+  ["schloss-jegenstorf", 20],
+  ["schloss-burgdorf", 24],
+  ["rathaus-aarberg", 20],
+  ["salle-des-mariages-hotel-de-ville-de-delemont", 10],
+  ["salle-des-mariages-hotel-de-ville-de-moutier", 11],
+  ["salle-du-tribunal-2e-etage-ancienne-prefecture-saignelegier", 14],
+  ["salle-du-rez-de-chaussee-de-l-hotel-de-ville-porrentruy", 24],
+  ["salle-du-rez-de-chaussee-ancienne-prefecture-saignelegier", 14],
+  ["salle-voutee-de-l-hotel-dieu-porrentruy", 8],
+  ["schloss-a-pro", 16],
+  ["schloss-rudenz", 12],
+  ["suworow-haus", 16],
+  ["schloss-rapperswil", 34],
+  ["arrondissement-de-l-etat-civil-de-lancy-grand-lancy-ge-46f3b13a", 28],
+  ["zivilstandsamt-zollikon-zollikon-zh", 5],
+]);
+
+function reviewedCalendars(probeBernLive: boolean): Evidence[] {
+  return availabilityMvpSources.flatMap(source => {
+    if (!source.active || (probeBernLive && source.metadata.jurisdiction === "BE")) return [];
+    const published_days = reviewedDays.get(source.targetSlug);
+    if (!published_days) return [];
+    const { office } = source.metadata;
+    const id = officeId(office);
+    if ("officeId" in source.metadata && source.metadata.officeId !== id) throw new Error("Calendar office ID mismatch");
+    const section = "section" in source.metadata ? source.metadata.section : source.targetSlug;
+    return [{
+      office_id: id, target_slug: source.targetSlug, calendar_url: source.sourceUrl,
+      calendar_status: "published_dates_html" as const, checked_at: "2026-12-22",
+      confidence: "high" as const, access_requires_login: false, checked: true,
+      provider: source.metadata.jurisdiction === "BE" ? "Kanton Bern · Zivilstand (HTML)" : new URL(source.sourceUrl).hostname,
+      published_days,
+      active_in_registry: source.active, public_availability_verified: false,
+      reason: `Amtliche Jahresliste für ${office}, ${section}. Kein Nachweis freier Uhrzeiten.`,
+    }];
+  });
+}
 
 function officeId(name: string) {
   const matches = inventory.offices.filter((office) => office.name === name);
@@ -120,6 +164,7 @@ async function main() {
     office_id: officeId(name), calendar_status, calendar_url, provider, reason, checked_at,
     confidence: "high", access_requires_login: null, checked: true, public_availability_verified: false,
   }));
+  evidence.push(...reviewedCalendars(flags.includes("--probe-bern")));
   if (flags.includes("--probe-bern")) evidence.push(...await probeBern());
 
   const byOffice = Map.groupBy(evidence, source => source.office_id);
@@ -147,6 +192,7 @@ async function main() {
     checked_offices: checkedOffices.size,
     checked_websites: new Set(evidence.filter(source => source.checked).map(source => source.calendar_url)).size,
     verified_calendar_sources: verified.length,
+    verified_calendar_pages: new Set(verified.map(source => source.calendar_url)).size,
     offices_without_verified_calendar_source: offices.length - verifiedOffices.size,
     verified_live_availability_sources: evidence.filter(source => source.public_availability_verified).length,
     activated_calendar_sources: evidence.filter(source => source.active_in_registry).length,
