@@ -3,7 +3,7 @@ import type { CeremonyVenue } from "@/lib/types";
 import { swissRegistryOffices } from "@/lib/registry-data";
 import type { SwissRegistryOffice } from "@/lib/types";
 import postalCodes from "switzerland-postal-codes/dist/postal-codes-full.json";
-import { nameMatchRank } from "@/lib/name-search";
+import { getVenues, officeMatchRank, placeNames, searchTerm, venueMatchRank } from "@/lib/name-search";
 
 type PostalCodeEntry = {
   name: string;
@@ -137,10 +137,6 @@ function repairedMunicipalities(office: SwissRegistryOffice) {
   return office.responsibleMunicipalities.map(repairText);
 }
 
-function getVenues(office: SwissRegistryOffice) {
-  return publicCeremonyVenues.filter((venue) => venue.standesamt_id === office.canonicalId || venue.standesamt_id === office.id || venue.standesamt_id === office.slug);
-}
-
 export function isElopementSuitableVenue(venue: CeremonyVenue) {
   const capacity = venue.maxCeremonyGuests;
   if (typeof capacity !== "number" || capacity < 2 || capacity > 30) return false;
@@ -245,7 +241,10 @@ for (const p of Object.values(postalCodeEntries).flat()) {
   if (!places.has(key)) places.set(key, { lat: Number(p.latitude), lon: Number(p.longitude) });
 }
 function venuePlace(v: CeremonyVenue) {
-  return places.get(normalize(v.ort) + ":" + v.kanton);
+  for (const name of placeNames(v.ort, v.kanton)) {
+    const coords = places.get(normalize(name) + ":" + v.kanton);
+    if (coords) return coords;
+  }
 }
 
 function venueStyles(v: CeremonyVenue) {
@@ -295,7 +294,7 @@ export function searchCeremonyVenues(params: SearchParams = {}) {
   const weekdayField = weekday && weekday !== "any"
     ? `ceremony${weekday[0].toUpperCase()}${weekday.slice(1)}` as keyof CeremonyVenue
     : null;
-  const origin = params.mode === "venue" && params.radius ? findCoordinates(params.location || params.name) : null;
+  const origin = params.mode === "venue" ? radiusOrigin(params) : null;
   const minimumGuests = Number(params.maxGuests);
   const preferred = preferredDays(params.preferredWeekdays);
 
@@ -304,13 +303,15 @@ export function searchCeremonyVenues(params: SearchParams = {}) {
       const office = swissRegistryOffices.find((item) => item.canonicalId === venue.standesamt_id || item.id === venue.standesamt_id || item.slug === venue.standesamt_id);
       if (!office) return false;
       if (params.mode === "venue" && params.tag && params.tag !== "featured" && !venueStyles(venue).has(params.tag)) return false;
-      if (origin && venuePlace(venue) && distanceKm(origin, venuePlace(venue)!) > Number(params.radius)) return false;
+      if (origin) {
+        const place = venuePlace(venue);
+        if (!place || distanceKm(origin, place) > Number(params.radius)) return false;
+      }
       if (!matchesPostalCode(office, params.postalCode)) return false;
       if (preferred.length && !preferred.some((day) => venue[`ceremony${day[0].toUpperCase()}${day.slice(1)}` as keyof CeremonyVenue] === true)) return false;
-      if (nameQuery && !origin && nameMatchRank(venue.traulokal_name, nameQuery, [office.name], [venue.ort, venue.adresse, office.city, office.postalCode]) === null) return false;
+      if (nameQuery && (!origin || locationQuery) && venueMatchRank(venue, nameQuery) === null) return false;
       if (cantonQuery && normalize(venue.kanton || office.canton) !== cantonQuery && normalize(office.cantonName) !== cantonQuery) return false;
-      if (origin && !venuePlace(venue)) return false;
-      if (locationQuery && !origin && !normalize([venue.ort, venue.adresse, office.city, ...office.responsibleMunicipalities].join(" ")).includes(locationQuery)) return false;
+      if (locationQuery && !origin && venueMatchRank(venue, locationQuery, true) === null) return false;
       if (weekdayField && venue[weekdayField] !== true) return false;
       if (params.elopement === "true" && !isElopementSuitableVenue(venue)) return false;
       if (params.wheelchair === "yes" && venue.wheelchairAccessible !== true) return false;
@@ -326,7 +327,7 @@ export function searchCeremonyVenues(params: SearchParams = {}) {
 }
 
 function venueRank(venue: CeremonyVenue, query: string) {
-  return nameMatchRank(venue.traulokal_name, query, [], [venue.ort, venue.adresse, venue.standesamt_name]) ?? 99;
+  return venueMatchRank(venue, query) ?? 99;
 }
 
 function getSaturdayAvailability(office: SwissRegistryOffice) {
@@ -352,16 +353,22 @@ function getAvailableWeekdays(office: SwissRegistryOffice) {
   return weekdays.filter(([, value]) => value === true).map(([day]) => day);
 }
 
-function findCoordinates(value?: string) {
-  const query = normalize(value);
+function radiusOrigin(params: SearchParams) {
+  const radius = Number(params.radius);
+  if (!Number.isFinite(radius) || radius <= 0) return null;
+  const query = searchTerm(params.location || params.name || "");
   if (!query) return null;
-  const postalMatch = query.match(/\b\d{4}\b/)?.[0];
+  const postalMatch = query.match(/^\d{4}$/)?.[0];
   const entries = postalMatch
     ? postalCodeEntries[postalMatch] ?? []
     : Object.values(postalCodeEntries)
         .flat()
-        .filter((entry) => normalize(entry.name) === query);
-  const entry = entries[0];
+        .filter((entry) => normalize(entry.name) === query || entry.name.split("/").some(name => normalize(name) === query));
+  const canton = normalize(params.canton);
+  const candidates = canton ? entries.filter(entry => normalize(entry.canton) === canton) : entries;
+  // A town like Wil exists in several cantons. Never pick an arbitrary origin.
+  if (new Set(candidates.map(entry => entry.canton)).size > 1) return null;
+  const entry = candidates[0];
   if (!entry) return null;
   return { lat: Number(entry.latitude), lon: Number(entry.longitude) };
 }
@@ -416,7 +423,7 @@ export function enrichOffice(office: SwissRegistryOffice, origin?: { lat: number
 }
 
 export function searchExperienceOffices(params: SearchParams) {
-  const origin = findCoordinates(params.location || params.name);
+  const origin = radiusOrigin(params);
   const radius = Number(params.radius || 0);
   const weekday = searchWeekday(params);
   const tag = params.tag;
@@ -431,11 +438,10 @@ export function searchExperienceOffices(params: SearchParams) {
       const venues = getVenues(office);
       if (!matchesPostalCode(office, params.postalCode)) return false;
       if (preferred.length && !preferred.some((day) => office.available_weekdays.includes(day))) return false;
-      const haystack = normalize([office.name, office.city, office.postalCode, office.canton, office.cantonName, ...office.responsibleMunicipalities].join(" "));
       if (cantonQuery && normalize(office.canton) !== cantonQuery && normalize(office.cantonName) !== cantonQuery) return false;
-      if (nameQuery && nameMatchRank(office.name, nameQuery, [...(office.ceremonyLocations ?? []), ...venues.map((venue) => venue.traulokal_name)], [office.city, office.postalCode, ...office.responsibleMunicipalities, ...venues.flatMap((venue) => [venue.ort, venue.adresse])]) === null) return false;
-      if (locationQuery && !origin && !haystack.includes(locationQuery)) return false;
-      if (origin && radius && typeof office.distanceKm === "number" && office.distanceKm > radius) return false;
+      if (nameQuery && (!origin || locationQuery) && officeMatchRank(office, nameQuery) === null) return false;
+      if (locationQuery && !origin && officeMatchRank(office, locationQuery, true) === null) return false;
+      if (origin && (typeof office.distanceKm !== "number" || office.distanceKm > radius)) return false;
       if (weekday && weekday !== "any" && !office.available_weekdays.includes(weekday)) return false;
       if (tag && !office.tags.includes(tag)) return false;
       if (params.elopement === "true" && !office.elopementSuitable) return false;
@@ -454,10 +460,7 @@ export function searchExperienceOffices(params: SearchParams) {
     })
     .sort((a, b) => {
       if (nameQuery) {
-        const rank = (office: EnrichedRegistryOffice) => {
-          const venues = getVenues(office);
-          return nameMatchRank(office.name, nameQuery, [...(office.ceremonyLocations ?? []), ...venues.map((venue) => venue.traulokal_name)], [office.city, office.postalCode, ...office.responsibleMunicipalities, ...venues.flatMap((venue) => [venue.ort, venue.adresse])]) ?? 99;
-        };
+        const rank = (office: EnrichedRegistryOffice) => officeMatchRank(office, nameQuery) ?? 99;
         const rankDifference = rank(a) - rank(b);
         if (rankDifference) return rankDifference;
       }
@@ -475,10 +478,10 @@ export function searchExperienceResults(params: SearchParams): Array<CeremonyVen
     const rightVenue = "traulokal_name" in right;
     const leftBaseRank = leftVenue
       ? venueRank(left, params.name!)
-      : nameMatchRank(left.name, params.name!, left.ceremonyLocations ?? [], [left.city, ...left.responsibleMunicipalities, left.postalCode]) ?? 99;
+      : officeMatchRank(left, params.name!) ?? 99;
     const rightBaseRank = rightVenue
       ? venueRank(right, params.name!)
-      : nameMatchRank(right.name, params.name!, right.ceremonyLocations ?? [], [right.city, ...right.responsibleMunicipalities, right.postalCode]) ?? 99;
+      : officeMatchRank(right, params.name!) ?? 99;
     const leftRank = leftBaseRank === 0 && !leftVenue ? 1 : leftBaseRank;
     const rightRank = rightBaseRank === 0 && !rightVenue ? 1 : rightBaseRank;
     return leftRank - rightRank ||

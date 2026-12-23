@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { markSearchIntent, track } from "@/components/Analytics";
+import { track } from "@/components/Analytics";
 import { useRouter } from "next/navigation";
 import type { NameSearchSuggestion } from "@/lib/name-search";
 import type { Dictionary } from "@/lib/i18n";
@@ -17,7 +17,6 @@ export function NameSearch({ dictionary, defaultValue = "", compact = false, pat
   children?: ReactNode;
   quickFilters?: ReactNode;
 }) {
-  const formRef = useRef<HTMLFormElement>(null);
   const [value, setValue] = useState(defaultValue);
   const [focused, setFocused] = useState(false);
   const [matches, setMatches] = useState<NameSearchSuggestion[]>([]);
@@ -36,7 +35,8 @@ export function NameSearch({ dictionary, defaultValue = "", compact = false, pat
     const controller = new AbortController();
     const timeout = window.setTimeout(async () => {
       try {
-        const response = await fetch(`/api/name-search?q=${encodeURIComponent(query)}`, { signal: controller.signal });
+        const mode = hiddenParams.mode === "office" ? "&mode=office" : "";
+        const response = await fetch(`/api/name-search?q=${encodeURIComponent(query)}${mode}`, { signal: controller.signal });
         if (!response.ok) return;
         const data = await response.json() as { suggestions?: NameSearchSuggestion[] };
         setMatches((data.suggestions ?? []).filter(item => hiddenParams.mode !== "office" || item.type === "office"));
@@ -53,18 +53,8 @@ export function NameSearch({ dictionary, defaultValue = "", compact = false, pat
   const showPanel = focused && value.trim().length >= 2;
 
   function selectSuggestion(suggestion: NameSearchSuggestion) {
-    if (!children || !formRef.current || suggestion.type === "office" && hiddenParams.mode === "venue") {
-      track("search_started", { search_id: crypto.randomUUID() });
-      router.push(`${pathPrefix}${suggestion.href}`);
-      return;
-    }
-    const params = new URLSearchParams();
-    new FormData(formRef.current).forEach((value, key) => {
-      if (typeof value === "string") params.append(key, value);
-    });
-    params.set("name", suggestion.name);
-    markSearchIntent();
-    router.push(`${pathPrefix || "/"}?${params}#results`);
+    track("search_started", { search_id: crypto.randomUUID() });
+    router.push(`${pathPrefix}${suggestion.href}`);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -84,7 +74,7 @@ export function NameSearch({ dictionary, defaultValue = "", compact = false, pat
   }
 
   return (
-    <form ref={formRef} onSubmit={() => setFocused(false)} action={`${pathPrefix || "/"}#results`} className="relative grid min-w-0 gap-2" role="search">
+    <form onSubmit={() => setFocused(false)} action={`${pathPrefix || "/"}#results`} className="relative grid min-w-0 gap-2" role="search">
       {Object.entries(hiddenParams).map(([name, hiddenValue]) => hiddenValue && name !== "name" ? <input key={name} type="hidden" name={name} value={hiddenValue} /> : null)}
       <label htmlFor={compact ? "name-search-filter" : "name-search-home"} className="text-sm font-semibold text-ink">
         {t("nameSearch.label")}

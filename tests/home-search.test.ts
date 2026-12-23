@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { buildNameSearchSuggestions, nameMatchRank } from "../lib/name-search";
-import { featuredCeremonyVenues, homepageCeremonyVenues, searchExperienceOffices, searchExperienceResults, searchWeekday } from "../lib/search-experience";
+import { GET as nameSuggestions } from "../app/api/name-search/route";
+import { buildNameSearchSuggestions, nameMatchRank, venueMatchRank } from "../lib/name-search";
+import { featuredCeremonyVenues, homepageCeremonyVenues, searchCeremonyVenues, searchExperienceOffices, searchExperienceResults, searchWeekday } from "../lib/search-experience";
 import { swissRegistryOffices } from "../lib/registry-data";
 import { getMunicipalityPage, municipalityPages } from "../lib/municipalities";
 import buildSitemap from "../app/sitemap";
@@ -178,7 +179,70 @@ test("name, town, postcode and venue names use the central search", () => {
 });
 
 test("postcode suggestions are available", () => {
-  assert.ok(buildNameSearchSuggestions().some((item) => nameMatchRank(item.name, "8001", [item.searchText]) !== null));
+  assert.ok(buildNameSearchSuggestions().some(item => item.name === "Zivilstandsamt Zürich" && item.rank("8001") !== null));
+});
+
+test("Lema, its former municipalities and Campo Vallemaggia stay distinct across search and suggestions", () => {
+  const rooms = publicCeremonyVenues.filter(venue => venue.ort.startsWith("Lema ("));
+  assert.equal(rooms.length, 3);
+  const campo = { ...rooms[0], ort: "Campo Vallemaggia", traulokal_name: "Sala Assemblee" };
+  assert.equal(venueMatchRank(campo, "Lema"), null);
+  assert.notEqual(venueMatchRank(campo, "Vallemaggia"), null);
+  assert.equal(nameMatchRank("Locarno e Vallemaggia", "Lema"), null);
+  for (const params of [{ location: "Lema" }, { name: "LEMA" }, { name: "Lema", radius: "50" }]) {
+    assert.deepEqual(new Set(searchCeremonyVenues({ mode: "venue", ...params })), new Set(rooms));
+    assert.deepEqual(searchExperienceOffices(params).map(o => o.canonicalId), [rooms[0].standesamt_id]);
+  }
+  assert.equal(searchCeremonyVenues({ location: "Astano" }).length, 1);
+  assert.equal(searchCeremonyVenues({ name: "Bedigliora" }).length, 2);
+  const found = buildNameSearchSuggestions().filter(item => item.rank("Lema") !== null);
+  assert.deepEqual(found.filter(s => s.type === "office").map(s => s.name), [rooms[0].standesamt_name]);
+  assert.deepEqual(found.filter(s => s.type === "venue").map(s => s.href).sort(), rooms.map(v => `/trauort/${v.slug}`).sort());
+});
+
+test("known towns use word boundaries, while partial names, bilingual names and spelling variants still work", () => {
+  for (const term of ["Au", "Wil", "Bern", "Chur", "Baar", "Zug", "Baden", "Thun", "Sion"]) {
+    const results = searchCeremonyVenues({ location: term });
+    assert.ok(results.length > 0, term);
+    assert.ok(results.every(room => new RegExp(`^${term}\\b`, "i").test(room.ort)), term);
+    assert.deepEqual(searchCeremonyVenues({ name: term }), results, term);
+  }
+  assert.equal(searchCeremonyVenues({ location: "Wil", canton: "LU" }).length, 0);
+  assert.deepEqual(searchExperienceOffices({ name: "Biel" }).map(o => o.city), ["Biel/Bienne"]);
+  assert.deepEqual(searchExperienceOffices({ location: "Dorf" }).map(o => o.city), ["Kleinandelfingen"]);
+  assert.ok(searchExperienceOffices({ location: "Biel-Benken" }).some(o => o.city === "Arlesheim"));
+  assert.equal(nameMatchRank("Lausanne", "au"), null);
+  assert.equal(nameMatchRank("Willisau", "Wil"), null);
+  assert.notEqual(nameMatchRank("Zivilstandsamt Winterthur", "Wint"), null);
+  for (const [a, b] of [["Zürich", "Zuerich"], ["Genève", "Geneve"], ["Biel", "Bienne"], ["St.Gallen", "St. Gallen"]]) {
+    const rooms = searchCeremonyVenues({ name: a });
+    assert.ok(rooms.length > 0, a);
+    assert.deepEqual(rooms, searchCeremonyVenues({ location: b }), b);
+  }
+});
+
+test("a known origin does not disable the office filter without a positive radius", () => {
+  for (const radius of [undefined, "", "0", "invalid", "-1"]) {
+    assert.deepEqual(searchExperienceOffices({ location: "Baar", radius }).map(o => o.city), ["Baar"]);
+  }
+  assert.ok(searchExperienceOffices({ location: "Baar", radius: "10" }).length > 1);
+  assert.deepEqual(searchExperienceOffices({ location: "8001" }).map(o => o.city), ["Zürich"]);
+  assert.deepEqual(searchCeremonyVenues({ mode: "venue", name: "Wil", radius: "10" }), searchCeremonyVenues({ name: "Wil" }));
+  const nearby = searchCeremonyVenues({ mode: "venue", name: "Wil", canton: "SG", radius: "10" });
+  assert.ok(nearby.some(room => room.ort === "Wil SG"));
+});
+
+test("suggestions keep place-specific routes and apply office mode before the limit", async () => {
+  const get = async (query: string) => {
+    const response = nameSuggestions(new Request("https://example.test/api/name-search?q=" + query));
+    return (await response.json()).suggestions as { type: string; href: string }[];
+  };
+  const rooms = (await get("Lema")).filter(item => item.type === "venue");
+  assert.equal(new Set(rooms.map(item => item.href)).size, 3);
+  assert.ok(rooms.every(item => ceremonyVenueByRouteKey(item.href.split("/").at(-1)!)?.ort.startsWith("Lema (")));
+  const offices = await get("Lema&mode=office");
+  assert.equal(offices.length, 1);
+  assert.match(offices[0].href, /^\/zivilstandsamt\/.*lugano/);
 });
 
 test("concrete venue and office names rank as independent internal results", () => {

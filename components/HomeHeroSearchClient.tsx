@@ -60,7 +60,8 @@ export function HomeHeroSearchClient({ dictionary, pathPrefix = "", params = {} 
               <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <label className="grid min-w-0 gap-2 text-sm font-medium text-ink">
                   {t("search.radius")}
-                  <select name="radius" defaultValue={params.radius || "50"} className={inputClass}>
+                  <select name="radius" defaultValue={params.radius || ""} className={inputClass}>
+                    <option value="">—</option>
                     {[10, 25, 50, 100].map((radius) => <option key={radius} value={radius}>{radius} km</option>)}
                   </select>
                 </label>
