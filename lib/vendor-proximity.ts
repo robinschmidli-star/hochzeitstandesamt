@@ -13,12 +13,13 @@ export function nearbyVenueDistances(vendor: Vendor) {
 export function vendorsForVenues(vendors: Vendor[], venueIds: string[], limit?: number) {
   const ids = new Set(venueIds.map(canonicalVenueId));
   const distance = (vendor: Vendor) => Math.min(...vendor.assignments.filter(a => ids.has(canonicalVenueId(a.venueId))).map(a => a.distanceKm));
-  const candidates = vendors.filter(v => v.assignments.some(a => ids.has(canonicalVenueId(a.venueId))))
+  const servesArea = (v: Vendor) => v.serviceVenueIds?.some(id => ids.has(id));
+  const candidates = vendors.filter(v => servesArea(v) || v.assignments.some(a => ids.has(canonicalVenueId(a.venueId))))
     .sort((a, b) => distance(a) - distance(b) || a.name.localeCompare(b.name));
   if (limit === undefined) return candidates;
   const used = new Set<string>();
   const diverse = candidates.filter(v => {
-    const category = v.categories.find(c => !used.has(c) && v.assignments.some(a => ids.has(canonicalVenueId(a.venueId)) && a.category === c));
+    const category = v.categories.find(c => !used.has(c) && (servesArea(v) || v.assignments.some(a => ids.has(canonicalVenueId(a.venueId)) && a.category === c)));
     if (!category) return false;
     used.add(category);
     return true;

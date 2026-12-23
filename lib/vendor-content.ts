@@ -4,6 +4,7 @@ import type { Vendor } from "./vendor-profile";
 
 // Translations follow the published German descriptions, keyed by the stable profile slug.
 const descriptions: Record<string, readonly [string, string, string]> = {
+  "mirco-caruso": ["Mirco Caruso réalise des portraits et des vidéos. Pour une cérémonie civile, indiquez-lui la date et le lieu.", "Mirco Caruso realizza ritratti e video. Per una cerimonia civile, contattatelo indicando data e luogo.", "Mirco Caruso shoots portraits and produces videos. For a civil ceremony, contact him with your date and venue."],
   "kosmetik-am-kirchplatz": ["Maquillage de mariage avec essai à l’institut à Winterthour.", "Trucco da sposa con prova in negozio a Winterthur.", "Wedding make-up with an in-store trial in Winterthur."],
   "blumenwerk-chiara-staehli": ["Créations florales personnalisées et conseils pour votre mariage.", "Fiori personalizzati e consulenza per gli allestimenti del matrimonio.", "Bespoke wedding flowers and advice on floral design."],
   "spiral-photo-atelier": ["Reportage photo de la cérémonie civile et de l’apéritif, également en format court.", "Servizio fotografico per la cerimonia civile e l’aperitivo, anche in formato breve.", "Photography for the civil ceremony and drinks reception, including short coverage."],
@@ -50,6 +51,7 @@ export function vendorConditions(vendor: Vendor, locale: Locale) {
 }
 
 const serviceAreas: Record<string, readonly [string, string, string]> = {
+  "Kantone Zürich und Aargau, weitere Orte nach Absprache": ["Cantons de Zurich et d’Argovie, autres lieux sur demande", "Cantoni di Zurigo e Argovia, altre località su richiesta", "Cantons of Zurich and Aargau, elsewhere by arrangement"],
   "Winterthur / Zürich / Schweiz": ["Winterthour / Zurich / Suisse", "Winterthur / Zurigo / Svizzera", "Winterthur / Zurich / Switzerland"],
   "Ganze Schweiz": ["Toute la Suisse", "Tutta la Svizzera", "All of Switzerland"],
   "Region Winterthur": ["Région de Winterthour", "Regione di Winterthur", "Winterthur region"],

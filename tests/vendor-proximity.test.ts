@@ -29,3 +29,10 @@ test("confirmed duplicate venue IDs share their nearest vendor assignment", () =
   assert.equal(nearbyVenueDistances(v).get(canonical), 1);
   assert.deepEqual(vendorsForVenues([v], [alias]), [v]);
 });
+
+test("service area matches only eligible venues and never fabricates a distance", () => {
+  const mobile = { ...vendor("mobile", "photography", []), serviceVenueIds: ["zh", "ag"] };
+  assert.deepEqual(vendorsForVenues([mobile], ["zh", "ag"], 3), [mobile]);
+  assert.deepEqual(vendorsForVenues([mobile], ["outside"]), []);
+  assert.equal(nearbyVenueDistances(mobile).size, 0);
+});
