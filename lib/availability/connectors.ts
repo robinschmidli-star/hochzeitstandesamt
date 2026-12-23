@@ -225,12 +225,24 @@ function parseRegionalDates(html: string, source: AvailabilitySourceRecord) {
         });
       if (decodeHtml(rest).includes(section + " folgende")) throw invalid();
     } else if (jurisdiction === "ZH") {
-      const table = markup.match(/<h2>\s*Ziviltrauung Samstag\s*<\/h2>\s*<p>[^<]*Samstagstermine[^<]*<\/p>\s*<table>(.*?)<\/table>/i)?.[1];
+      const parts = schedule.split(/<h2>\s*Ziviltrauung Samstag\s*<\/h2>/i);
+      if (parts.length !== 2) throw invalid();
+      const block = parts[1].split(/<h[1-6]>/i, 1)[0];
+      const intro = block.match(/^\s*<p>[^<]*Samstagstermine[^<]*<\/p>/i);
+      if (!intro) throw invalid();
+      // Only adjacent tables share the year. A detached continuation is ambiguous.
+      let rest = block.slice(intro[0].length).trimStart();
       let year = "";
-      for (const field of fields(table ?? "", /<td>(.*?)<\/td>/gi)) {
-        if (/^20\d{2}$/.test(field)) year = field;
-        else germanDay(field, year, 6);
+      while (/^<table>/i.test(rest)) {
+        const table = rest.match(/^<table>(.*?)<\/table>/i);
+        if (!table || /<table>/i.test(table[1])) throw invalid();
+        for (const field of fields(table[1], /<td>(.*?)<\/td>/gi)) {
+          if (/^20\d{2}$/.test(field)) year = field;
+          else germanDay(field, year, 6);
+        }
+        rest = rest.slice(table[0].length).trimStart();
       }
+      if (/<\/?(?:table|tr|th|td)>/i.test(rest) || /\b\d{1,2}\.\s+[a-zä]+\s+20\d{2}\b/i.test(decodeHtml(rest))) throw invalid();
     }
   }
   if (!dates.size) throw invalid();

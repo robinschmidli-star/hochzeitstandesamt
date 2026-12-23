@@ -140,6 +140,33 @@ test("sync isolates source failures, preserves stale data and finalizes failed b
     ]);
   });
 
+  await t.test("Zollikon keeps every Saturday across adjacent tables and stops at the next heading", async t => {
+    const calendar = regionalCalendarSources.find(s => s.metadata.jurisdiction === "ZH")!;
+    sources = [{ ...calendar, id: calendar.targetSlug, lastCheckedAt: null }];
+    const days = ["2027-05-15", "2027-06-26", "2027-08-28", "2027-09-18", "2027-10-09"];
+    previousSlots = days.map(externalKey => ({ ...slots[0], externalKey, date: new Date(externalKey) }));
+    const table = (...values: string[]) =>
+      `<table><tbody>${values.map(v => `<tr><td>${v}</td></tr>`).join("")}</tbody></table>`;
+    let gap = "";
+    t.mock.method(globalThis, "fetch", async () => new Response(
+      "<h2>Ziviltrauung Samstag</h2><p>Samstagstermine</p>" +
+      table("<strong>2027</strong>", "15. Mai 2027", "26. Juni 2027") + gap +
+      table("28. August 2027", "18. September 2027", "9. Oktober 2027") +
+      "<h2>Andere Termine</h2>" + table("2027", "16. Oktober 2027")));
+    let saved: string[] = [];
+    t.mock.method(tx.availabilitySlot, "createMany", async ({ data }: { data: typeof slots }) => {
+      saved = data.map(row => row.externalKey);
+    });
+    for (gap of ["", "<p>&nbsp;</p><br>"]) {
+      saved = [];
+      const result = await runAvailabilitySync();
+      assert.equal(result.successfulSources, 1);
+      assert.deepEqual(saved, days);
+      assert.equal("changedSources" in result && result.changedSources, 0);
+      assert.equal(sourceUpdates.at(-1)?.data.lastError, null);
+    }
+  });
+
   await t.test("incomplete regional sections preserve stored days and fail monitoring", async t => {
     const now = new Date("2026-12-23T05:00:00Z");
     t.mock.timers.enable({ apis: ["Date"], now: now.getTime() });
@@ -153,6 +180,9 @@ test("sync isolates source failures, preserves stale data and finalizes failed b
         "<h4>2026</h4><ul><li>Lancy : samedi 26 décembre 2026</li></ul>"],
       ["schloss-rapperswil", ["2027-01-08", "2027-01-09"],
         "<p>Im Jahr 2027 werden im Schloss Rapperswil folgende Freitagstrauungen angeboten:</p><ul><li>8. Januar 2027</li></ul>"],
+      ["zivilstandsamt-zollikon-zollikon-zh", ["2027-05-15", "2027-06-26"],
+        "<h2>Ziviltrauung Samstag</h2><p>Samstagstermine</p><table><td>2027</td><td>15. Mai 2027</td></table>" +
+        "<p>Weitere Termine</p><table><td>26. Juni 2027</td></table>"],
       ["schloss-rudenz", ["2027-01-15", "2027-07-23"],
         '<p>Verfügbare Daten "Schloss Rudenz" im Jahr 2027:</p><table><td>15. Januar 2027</td></table><table><th>23. Juli 2027</th></table>'],
     ] as const) {
