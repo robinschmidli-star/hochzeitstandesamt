@@ -52,7 +52,7 @@ const manualReviews = [
     "État de Vaud", "Amtliche Verfahrensbeschreibung nennt Vorreservation unter Voraussetzungen und die Terminvereinbarung im Verfahren."],
 ] as const;
 
-// Bern and Jura reviewed 2026-12-22, active regional HTML rechecked 2026-12-23.
+// Jura reviewed 2026-12-22, all active HTML calendars rechecked 2026-12-23.
 // The optional Bern probe replaces its snapshot. New targets need their own evidence.
 const reviewedDays = new Map<string, number>([
   ["schloss-spiez", 24],
@@ -72,6 +72,15 @@ const reviewedDays = new Map<string, number>([
   ["schloss-rapperswil", 34],
   ["arrondissement-de-l-etat-civil-de-lancy-grand-lancy-ge", 28],
   ["zivilstandsamt-zollikon-zollikon-zh", 5],
+  ["regionales-zivilstandsamt-schoftland-schoftland-ag", 9],
+  ["zivilstandsamt-surselva-ilanz-gr", 12],
+  ["trauzimmer-und-burgersaal-im-rathaus-sursee", 7],
+  ["landvogteischloss-willisau", 15],
+  ["rathaus-willisau", 8],
+  ["schloss-pfyffer-altishofen", 3],
+  ["meile-stubli-restaurant-lowen-meilen-meilen", 3],
+  ["prunkzimmer-untervogthaus", 4],
+  ["zivilstandskreis-wadenswil-wadenswil-zh", 3],
 ]);
 
 function reviewedCalendars(probeBernLive: boolean): Evidence[] {
@@ -86,12 +95,13 @@ function reviewedCalendars(probeBernLive: boolean): Evidence[] {
     return [{
       office_id: id, target_slug: source.targetSlug, calendar_url: source.sourceUrl,
       calendar_status: "published_dates_html" as const,
-      checked_at: source.active && source.metadata.jurisdiction !== "BE" ? "2026-12-23" : "2026-12-22",
+      checked_at: source.active ? "2026-12-23" : "2026-12-22",
       confidence: "high" as const, access_requires_login: false, checked: true,
       provider: source.metadata.jurisdiction === "BE" ? "Kanton Bern · Zivilstand (HTML)" : new URL(source.sourceUrl).hostname,
       published_days,
       active_in_registry: source.active, public_availability_verified: false,
       reason: `Amtliche Jahresliste für ${office}, ${section}. Kein Nachweis freier Uhrzeiten.` +
+        (section === "Rathaus in Sursee" ? " Samstage nur für Einwohner oder Bürger des Zivilstandskreises." : "") +
         (source.active ? "" : " Abgleich pausiert nach HTTP 403 in der Preview. Nutzungsrechte offen."),
     }];
   });
@@ -166,6 +176,14 @@ async function main() {
     office_id: officeId(name), calendar_status, calendar_url, provider, reason, checked_at,
     confidence: "high", access_requires_login: null, checked: true, public_availability_verified: false,
   }));
+  evidence.push({
+    office_id: officeId("Zivilstandskreis Winterthur"), calendar_status: "booking",
+    calendar_url: "https://stadt.winterthur.ch/services/trautermin-online-reservieren",
+    provider: "Stadt Winterthur", checked_at: "2026-12-23", checked: true, confidence: "high",
+    access_requires_login: null, active_in_registry: false, public_availability_verified: false,
+    reason: "Öffentliche Hinweise und Sondertrautermine für das Lindengut geprüft. Keine Verfügbarkeitsbestätigung. " +
+      "Nutzungsfreigabe gemäss https://stadt.winterthur.ch/impressum ungeklärt. Kein Kontakt oder Planyo-Abruf.",
+  });
   evidence.push(...reviewedCalendars(flags.includes("--probe-bern")));
   if (flags.includes("--probe-bern")) evidence.push(...await probeBern());
 
@@ -178,7 +196,7 @@ async function main() {
     ...(byOffice.get(canonical_id)?.find(source => source.calendar_status !== "unverified") ?? {
       calendar_status: "unverified", calendar_url: null, checked_at: null, confidence: "low",
       access_requires_login: null, provider: null, public_availability_verified: false,
-      reason: name === "Zivilstandskreis Winterthur" ? "Von aktiver Prüfung ausgeschlossen." : "Kein bestätigter Kalendernachweis.",
+      reason: "Kein bestätigter Kalendernachweis.",
     }),
   }));
   if (new Set(offices.map(office => office.canonical_id)).size !== inventory.total_offices ||
@@ -200,7 +218,7 @@ async function main() {
     activated_calendar_sources: evidence.filter(source => source.active_in_registry).length,
     providers: providerGroups,
     top_20: [
-      ...verified.sort((a, b) => Number(a.active_in_registry) - Number(b.active_in_registry) ||
+      ...verified.sort((a, b) => Number(b.active_in_registry) - Number(a.active_in_registry) ||
         (b.published_days ?? 0) - (a.published_days ?? 0)),
       ...evidence.filter(source => source.checked && source.calendar_status === "booking"),
     ].slice(0, 20).map(source => ({ ...source, readiness: source.active_in_registry ? "existing" :
