@@ -271,5 +271,18 @@
   "office.zurich.reserve": "Choose a venue and book your date online early, up to a year in advance.",
   "office.zurich.prepare": "Ask the registry office which documents you need and complete the marriage preparation process in time for the ceremony.",
   "office.brugg.booking": "Enter your preferred date and venue on the enquiry form. For Habsburg Castle, agree on a date with the castle restaurant first.",
-  "verify.already_submitted": "An earlier response has already been saved. New changes were not saved. Please send any additions by replying to our email."
+  "verify.already_submitted": "An earlier response has already been saved. New changes were not saved. Please send any additions by replying to our email.",
+  "gallery.close": "Close gallery",
+  "gallery.more": "More photos",
+  "gallery.next": "Next photo",
+  "gallery.open": "Open photo gallery",
+  "gallery.previous": "Previous photo",
+  "venue.verification.and": "and",
+  "venue.verification.confirmedBy": "Confirmed by {names}",
+  "venue.verification.lastConfirmed": "Last confirmed on {date}",
+  "verification.field.conditions": "Conditions",
+  "verification.field.indoor": "Indoors",
+  "verification.field.official_ceremony_possible": "Official civil ceremony possible",
+  "verification.field.reservation_required": "Reservation required"
 }
+

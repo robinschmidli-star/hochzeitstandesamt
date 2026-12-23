@@ -99,7 +99,7 @@ function SelectionActions({ refs, locale }: { refs: FavoriteRef[]; locale: Local
     {manual && <input readOnly value={manual} aria-label={t("share")} onFocus={e => e.target.select()}
       onCopy={() => track("selection_shared", { selection_count: refs.length })} className="focus-ring min-w-0 rounded-lg p-3" />}
     {key && <form className="grid max-w-xl gap-3 text-sm" onSubmit={send}>
-      <label className="grid gap-1">E-mail<input name="email" type="email" required maxLength={254} autoComplete="email"
+      <label className="grid gap-1">{t("emailAddress")}<input name="email" type="email" required maxLength={254} autoComplete="email"
         disabled={busy || !!status} className="focus-ring min-w-0 rounded-lg border border-linen p-3 text-base" /></label>
       <p>{t("privacy")}</p>
       <label className="flex items-center gap-2"><input type="checkbox" name="marketing" disabled={busy || !!status} />{t("marketing")}</label>
@@ -216,3 +216,4 @@ export function Shortlist({ labels, locale }: {
     </>}
   </main>;
 }
+

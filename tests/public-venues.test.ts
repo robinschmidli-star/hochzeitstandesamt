@@ -186,12 +186,13 @@ test("confirmed Andelfingen alias retains old slug and UUID access to its canoni
   assert.equal(ceremonyVenueByRouteKey("bba88098-7234-5090-9119-3c5fe9cdb1d6"), canonical);
 });
 
-test("all approved aliases resolve directly to public destinations and retain saved UUID access", () => {
+test("approved aliases retain saved UUID access while withdrawn destinations stay hidden", () => {
   for (const [source, target] of Object.entries(venueAliases)) {
     assert.notEqual(source, target);
     assert.equal(canonicalVenueId(target), target);
-    assert.equal(ceremonyVenueByRouteKey(source)?.canonicalId, target);
-    assert.equal(ceremonyVenueByRouteKey(target)?.canonicalId, target);
+    const published = publicCeremonyVenues.some(venue => venue.canonicalId === target);
+    assert.equal(ceremonyVenueByRouteKey(source)?.canonicalId, published ? target : undefined);
+    assert.equal(ceremonyVenueByRouteKey(target)?.canonicalId, published ? target : undefined);
   }
 });
 
@@ -213,3 +214,4 @@ test("the Château d'Aigle duplicate cannot re-enter the public canonical datase
  test('internal research placeholders are not published as wedding venues', () => {
   assert.ok(publicCeremonyVenues.every(venue => !/offizielle liste noch zu prüfen|noch zu recherchieren|platzhalter/i.test(venue.traulokal_name)));
  });
+
