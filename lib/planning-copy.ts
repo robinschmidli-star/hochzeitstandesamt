@@ -38,6 +38,7 @@ const labels = {
   note: ["Termine und Konditionen bitte direkt klären. Die Auswahl ist keine Reservierung.", "Vérifiez les dates et conditions directement. La sélection ne vaut pas réservation.", "Verificate direttamente date e condizioni. La selezione non è una prenotazione.", "Check dates and terms directly. Your selection is not a reservation."],
   emailTitle: ["Eure Hochzeitsauswahl zum Weiterplanen", "Votre sélection pour préparer votre mariage", "La vostra selezione per organizzare le nozze", "Your wedding shortlist for the next steps"],
   invite: ["Erhaltet eure gemerkten Trauorte und Anbieter mit allen wichtigen Links per E-Mail.", "Recevez vos lieux et prestataires favoris et tous les liens utiles par e-mail.", "Ricevete via e-mail i luoghi e i fornitori salvati con tutti i link utili.", "Get your saved venues and vendors with all the important links by email."],
+  emailAddress: ["E-Mail-Adresse", "Adresse e-mail", "Indirizzo e-mail", "Email address"],
   email: ["Auswahl per E-Mail erhalten", "Recevoir la sélection par e-mail", "Ricevi la selezione via e-mail", "Email our selection"],
   privacy: ["Kein Versand an Anbieter oder Ämter.", "Aucun envoi aux prestataires ou aux offices.", "Nessun invio a fornitori o uffici.", "Nothing is sent to vendors or registry offices."],
   marketing: ["Optional möchte ich per E-Mail Planungstipps erhalten.", "Je souhaite recevoir des conseils par e-mail (facultatif).", "Desidero ricevere consigli via e-mail (facoltativo).", "I’d like planning tips by email (optional)."],
@@ -54,3 +55,4 @@ const labels = {
 export function planningText(locale: Locale, key: keyof typeof labels) {
   return labels[key][locale === "fr" ? 1 : locale === "it" ? 2 : locale === "en" ? 3 : 0];
 }
+

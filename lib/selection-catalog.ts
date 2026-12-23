@@ -1,3 +1,5 @@
+import { localizedVenueValue, publicVenueNote } from "./venue-display";
+import { contentTranslations } from "./content-translations";
 import { z } from "zod";
 import { getDictionary, withLocalePath, type Dictionary, type Locale } from "./i18n";
 import { planningText } from "./planning-copy";
@@ -35,7 +37,7 @@ export function venueEntry(v: CeremonyVenue, locale: Locale, d: Dictionary): Sel
   const days = (["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const)
     .filter(day => v[`ceremony${day}`] === true).map(day => d["weekday.short." + day.toLowerCase()]).join(", ");
   // Preserve original qualifiers, never turn a surcharge into a total price.
-  const price = [v.remarks, v.beschreibung].flatMap(text => (text || "").split(";"))
+  const price = [v.remarks, v.beschreibung].flatMap(text => publicVenueNote(text).split(";"))
     .map(part => repairText(part.trim())).filter(part => /\bCHF\b|\bFr\.\s*\d|zusatzkosten|mietgebühr|lokalmiete|zusatzgebühr|kostenpflichtig|supplément|supplemento/i.test(part) && !/parkplatz|parkplätze|parkhaus/i.test(part));
   const guests = v.maxCeremonyGuests && v.maxCeremonyGuests > 0 ? String(v.maxCeremonyGuests) : "";
   const place = repairText([v.ort, v.kanton].filter(Boolean).join(" · "));
@@ -43,13 +45,13 @@ export function venueEntry(v: CeremonyVenue, locale: Locale, d: Dictionary): Sel
     type: "venue", id: v.canonicalId!, name: repairText(v.traulokal_name), href: withLocalePath(ceremonyVenuePath(v), locale), place, photo,
     facts: [
       { label: d["venue.field.municipality"] + " · " + d["venue.field.canton"], value: place },
-      { label: d["office.field.maxGuests"], value: [guests, repairText(v.capacityNote)].filter(Boolean).join(" · ") },
+      { label: d["office.field.maxGuests"], value: [guests, repairText(localizedVenueValue(v.capacityNote, locale))].filter(Boolean).join(" · ") },
       { label: planningText(locale, "price"), value: [...new Set(price)].join(" · ") },
-      { label: d["office.field.possibleWeddingDays"], value: [days, repairText(v.ceremonyDaysNote)].filter(Boolean).join(" · ") },
+      { label: d["office.field.possibleWeddingDays"], value: [days, repairText(localizedVenueValue(v.ceremonyDaysNote, locale))].filter(Boolean).join(" · ") },
       { label: d["office.field.saturdayWedding"], value: yesNo(v.ceremonySaturday) },
       { label: d["office.field.outdoorWedding"], value: yesNo(v.outdoorCeremonyAvailable) },
       { label: d["office.field.wheelchairAccessible"], value: yesNo(v.wheelchairAccessible) },
-      { label: d["office.field.parking"], value: repairText(v.parkingDescription) || yesNo(v.parkingAvailable) },
+      { label: d["office.field.parking"], value: repairText(localizedVenueValue(v.parkingDescription, locale)) || yesNo(v.parkingAvailable) },
       { label: d["homeSearch.responsibleOffice"], value: repairText(office?.name || v.standesamt_name), href: officePath },
       { label: d["venue.section.links"], value: booking ? planningText(locale, "booking") : website ? planningText(locale, "official") : undefined, href: booking || website, booking: !!booking }
     ]
@@ -75,6 +77,16 @@ export async function resolveSelection(refs: FavoriteRef[], locale: Locale) {
   }
   const { vendors, available } = refs.some(r => r.type === "vendor") ? await loadVendorCatalog() : { vendors: [], available: true };
   const d = await getDictionary(locale);
+  const fields = { capacityNote: "capacity_note", ceremonyDaysNote: "ceremony_days_note", parkingDescription: "parking_description", remarks: "remarks", beschreibung: "description" } as const;
+  const translated = await Promise.all(Object.entries(fields).map(async ([property, field]) => ({ property, values: await contentTranslations("wedding_venue", [...venues.keys()], locale, field) })));
+  for (const [id, venue] of venues) {
+    const localized = { ...venue };
+    for (const { property, values } of translated) {
+      const key = property as keyof typeof fields;
+      localized[key] = localizedVenueValue(venue[key], locale, values.get(id));
+    }
+    venues.set(id, localized);
+  }
   const items: SelectionItem[] = [];
   for (const ref of refs) {
     if (ref.type === "venue") {
@@ -89,3 +101,4 @@ export async function resolveSelection(refs: FavoriteRef[], locale: Locale) {
   }
   return { items, available };
 }
+

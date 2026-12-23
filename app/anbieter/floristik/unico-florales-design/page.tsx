@@ -173,9 +173,7 @@ const services = [
   { title: "Eventlocation in Wängi", text: "UNICO vermietet die eigenen Räume exklusiv für Hochzeiten, freie Trauungen und Feiern mit 10 bis 80 Personen. Für den Apéro gibt es Angebote aus dem Haus. Für grössere Essen arbeitet UNICO mit Cateringpartnern zusammen." },
 ];
 const gallery = [
-  { file: "hochzeit-1.webp", alt: "Festtafel mit hellen Blumen, grünen Zweigen und Kerzen in Glasgefässen", caption: "Festtafel", url: weddingSource },
   { file: "hochzeit-2.webp", alt: "Brautpaar auf einem Holzsteg mit einem Brautstrauss in warmen Farbtönen", caption: "Brautstrauss", url: weddingSource },
-  { file: "showroom.webp", alt: "Lichtdurchfluteter Showroom mit hellen Blumenarrangements und Sitzbereich", caption: "Showroom in Wängi", url: showroomSource },
 ];
 
 const path = "/anbieter/floristik/unico-florales-design";
@@ -228,7 +226,7 @@ export default async function Page() {
 
       <section aria-labelledby="unico-bilder" className="grid gap-4">
         <h2 id="unico-bilder" className="text-2xl font-semibold">{local("Einblicke in die Arbeit von UNICO")}</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid max-w-md gap-4">
           {gallery.map(photo => (
             <figure key={photo.file} className="overflow-hidden rounded-xl border border-linen bg-white">
               <a href={photo.url} className="focus-ring relative block aspect-square bg-linen">
@@ -263,3 +261,4 @@ export default async function Page() {
     </main>
   );
 }
+

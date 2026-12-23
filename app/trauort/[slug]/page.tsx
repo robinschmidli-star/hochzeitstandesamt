@@ -1,3 +1,4 @@
+import { publicVenueNote, publicVenueTags, localizedVenueValue } from "@/lib/venue-display";
 import { planningText } from "@/lib/planning-copy";
 import { FeaturedVenueCard } from "@/components/SearchResultsExperience";
 import { NearbyVendors } from "@/components/NearbyVendors";
@@ -62,7 +63,7 @@ export async function generateMetadata({ params }: Props) {
   const localizedPath = withLocalePath(path, locale);
   return {
     ...createMetadata({
-      title: `${repairText(venue.traulokal_name)} – ziviler Trauort`,
+      title: `${repairText(venue.traulokal_name)} – ${["Lieu de cérémonie civile", "Luogo di cerimonia civile", "Civil ceremony venue", "Ziviler Trauort"][locale === "fr" ? 0 : locale === "it" ? 1 : locale === "en" ? 2 : 3]}`,
       description: repairText(venue.beschreibung || `${venue.traulokal_name} in ${venue.ort}`),
       path: localizedPath
     }),
@@ -90,8 +91,11 @@ export default async function CeremonyVenueDetailPage({ params }: Props) {
   );
   const canonicalId = venue.canonicalId!;
   const verification = await publicVenueVerification(canonicalId);
-  const translations = await contentTranslations("wedding_venue", [canonicalId], locale, "description");
-  const description = repairText(translations.get(canonicalId) || venue.beschreibung);
+  const fields = ["description", "remarks", "capacity_note", "parking_description", "ceremony_days_note", "seasonal_availability"];
+  const translated = Object.fromEntries(await Promise.all(fields.map(async field => [field, (await contentTranslations("wedding_venue", [canonicalId], locale, field)).get(canonicalId)])));
+  const display = (value: string | null | undefined, field: string) => repairText(localizedVenueValue(value, locale, translated[field]));
+  const description = display(venue.beschreibung, "description");
+  const tags = publicVenueTags(venue.tags, locale);
   const media = ceremonyVenueGallery(venue);
   const related = relatedVenues(venue);
   const externalUrl = venue.venueUrl?.startsWith("https://") ? venue.venueUrl : "";
@@ -108,25 +112,24 @@ export default async function CeremonyVenueDetailPage({ params }: Props) {
   const ceremonyItems = [
     venue.officialConfirmed != null ? { label: t("verification.field.official_ceremony_possible"), value: booleanLabel(venue.officialConfirmed, yes, no) } : null,
     days ? { label: t("office.field.possibleWeddingDays"), value: days } : null,
-    venue.ceremonyDaysNote ? { label: t("verification.field.conditions"), value: repairText(venue.ceremonyDaysNote) } : null,
+    publicVenueNote(venue.ceremonyDaysNote) ? { label: t("verification.field.conditions"), value: display(venue.ceremonyDaysNote, "ceremony_days_note") } : null,
     venue.ceremonyTimes ? { label: t("office.field.generalWeddingTimes"), value: repairText(venue.ceremonyTimes) } : null,
     venue.ceremonySaturday != null ? { label: t("office.field.saturdayWedding"), value: booleanLabel(venue.ceremonySaturday, yes, no) } : null,
     venue.eveningCeremonyAvailable != null ? { label: t("office.field.eveningWedding"), value: booleanLabel(venue.eveningCeremonyAvailable, yes, no) } : null,
     typeof venue.maxCeremonyGuests === "number" && venue.maxCeremonyGuests > 0 ? { label: t("office.field.maxGuests"), value: String(venue.maxCeremonyGuests) } : null,
-    venue.capacityNote ? { label: t("venue.field.capacityNote"), value: repairText(venue.capacityNote) } : null,
+    publicVenueNote(venue.capacityNote) ? { label: t("venue.field.capacityNote"), value: display(venue.capacityNote, "capacity_note") } : null,
     venue.reservationRequired != null ? { label: t("verification.field.reservation_required"), value: booleanLabel(venue.reservationRequired, yes, no) } : null
   ].filter((item): item is DetailItem => item !== null);
   const equipmentItems = [
     venue.indoor != null ? { label: t("verification.field.indoor"), value: booleanLabel(venue.indoor, yes, no) } : null,
     venue.outdoorCeremonyAvailable != null ? { label: t("office.field.outdoorWedding"), value: booleanLabel(venue.outdoorCeremonyAvailable, yes, no) } : null,
     venue.wheelchairAccessible != null ? { label: t("office.field.wheelchairAccessible"), value: booleanLabel(venue.wheelchairAccessible, yes, no) } : null,
-    venue.parkingDescription ? { label: t("office.field.parking"), value: repairText(venue.parkingDescription) } : venue.parkingAvailable != null ? { label: t("office.field.parking"), value: booleanLabel(venue.parkingAvailable, yes, no) } : null,
-    venue.seasonalAvailability ? { label: t("office.field.seasonalUse"), value: repairText(venue.seasonalAvailability) } : null,
-    venue.tags?.length ? { label: t("office.field.specialFeatures"), value: venue.tags.map(repairText).join(", ") } : null
+    publicVenueNote(venue.parkingDescription) ? { label: t("office.field.parking"), value: display(venue.parkingDescription, "parking_description") } : venue.parkingAvailable != null ? { label: t("office.field.parking"), value: booleanLabel(venue.parkingAvailable, yes, no) } : null,
+    publicVenueNote(venue.seasonalAvailability) ? { label: t("office.field.seasonalUse"), value: display(venue.seasonalAvailability, "seasonal_availability") } : null,
+    tags.length ? { label: t("office.field.specialFeatures"), value: tags.join(", ") } : null
   ].filter((item): item is DetailItem => item !== null);
   const additionalItems = [
-    venue.remarks ? { label: t("verification.field.conditions"), value: repairText(venue.remarks) } : null,
-    venue.beautyStatus ? { label: t("venue.field.classification"), value: repairText(venue.beautyStatus) } : null
+    publicVenueNote(venue.remarks) ? { label: t("verification.field.conditions"), value: display(venue.remarks, "remarks") } : null
   ].filter((item): item is DetailItem => item !== null);
   const officialReservationUrl = office?.onlineCalendarUrl?.startsWith("https://") ? office.onlineCalendarUrl
     : office?.appointmentBookingUrl?.startsWith("https://") ? office.appointmentBookingUrl
@@ -192,3 +195,4 @@ export default async function CeremonyVenueDetailPage({ params }: Props) {
     </main>
   );
 }
+
