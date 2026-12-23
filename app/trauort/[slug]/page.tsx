@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { publicVenueNote, publicVenueTags, localizedVenueValue } from "@/lib/venue-display";
 import { planningText } from "@/lib/planning-copy";
 import { FeaturedVenueCard } from "@/components/SearchResultsExperience";
@@ -97,6 +98,13 @@ export default async function CeremonyVenueDetailPage({ params }: Props) {
   const description = display(venue.beschreibung, "description");
   const tags = publicVenueTags(venue.tags, locale);
   const media = ceremonyVenueGallery(venue);
+  const showExample = canonicalId === "2036685f-59d0-5acd-a9cf-f28f4be880c7" && !media.some(image => image.status === "approved");
+  const example = {
+    de: ["KI-Symbolbild", "Fiktive Hochzeit, keine Originalaufnahme des Saals.", "Beispiel für eine Fotografenverlinkung", "Hochzeitspaar beim Auszug aus einem festlichen Rittersaal"],
+    fr: ["Illustration IA", "Mariage fictif, sans photo réelle de la salle.", "Exemple de lien vers un photographe", "Mariés quittant une salle des chevaliers"],
+    it: ["Immagine IA", "Matrimonio immaginario, non una foto reale della sala.", "Esempio di link a un fotografo", "Sposi che escono da una sala dei cavalieri"],
+    en: ["AI-generated image", "Imagined wedding, not an actual photograph of this hall.", "Sample photographer link", "Newlyweds walking down the aisle in a castle hall"]
+  }[locale === "fr" || locale === "it" || locale === "en" ? locale : "de"];
   const related = relatedVenues(venue);
   const externalUrl = venue.venueUrl?.startsWith("https://") ? venue.venueUrl : "";
   const sourceUrl = venue.sourceUrl?.startsWith("https://") ? venue.sourceUrl : "";
@@ -161,7 +169,20 @@ export default async function CeremonyVenueDetailPage({ params }: Props) {
           </div>
         </div>
       </section>
-      <VenueGallery
+      {showExample ? (
+        <figure id="fotobeispiel" className="scroll-mt-24 overflow-hidden rounded-xl border border-linen bg-white">
+          <div className="relative">
+            <Image src="/images/lenzburg-hochzeit-ki.png" alt={example[3]} width={1536} height={1024} sizes="(max-width: 900px) 100vw, 900px" className="h-auto w-full" />
+            <span className="absolute left-3 top-3 rounded bg-black/75 px-3 py-1 text-sm font-medium text-white">{example[0]}</span>
+          </div>
+          <figcaption className="flex flex-wrap items-center justify-between gap-3 p-4">
+            <span className="text-sm text-soft-ink">{example[1]}</span>
+            <span className="grid gap-1 text-sm text-soft-ink">{example[2]}
+              <Link href={withLocalePath("/anbieter/profil/mirco-caruso", locale)} className="focus-ring font-serif text-2xl italic text-sage underline underline-offset-4">Mirco Caruso</Link>
+            </span>
+          </figcaption>
+        </figure>
+      ) : <VenueGallery
         images={media}
         openLabel={t("gallery.open")}
         closeLabel={t("gallery.close")}
@@ -169,7 +190,7 @@ export default async function CeremonyVenueDetailPage({ params }: Props) {
         nextLabel={t("gallery.next")}
         moreLabel={t("gallery.more")}
         placeholderLabel={t("media.placeholder")}
-      />
+      />}
       <AvailabilityCheck venueId={canonicalId} venueSlug={venue.slug} officeId={officeCanonicalId} officialUrl={officialReservationUrl} officialLinkPurpose={officialReservationUrl && [office?.onlineCalendarUrl, office?.appointmentBookingUrl, office?.appointment_url].includes(officialReservationUrl) ? "booking" : externalUrl ? "website" : "source"} language={locale}
         labels={dictionary} schedule={{ monday: venue.ceremonyMonday, tuesday: venue.ceremonyTuesday, wednesday: venue.ceremonyWednesday, thursday: venue.ceremonyThursday, friday: venue.ceremonyFriday, saturday: venue.ceremonySaturday, sunday: venue.ceremonySunday }} />
       <div className="grid gap-5 lg:grid-cols-2">
