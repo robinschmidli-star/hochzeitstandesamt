@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { number, venueFacts } from "../scripts/venue-facts.mjs";
+import { number, venueFacts, venueRemarks } from "../scripts/venue-facts.mjs";
 
 test("missing capacity never becomes zero or falls back to a generated zero", () => {
   for (const value of [null, undefined, "", " ", "10–12", "20 posti in piedi", true]) {
@@ -59,4 +59,45 @@ test("municipal qualified capacity survives public projection without inventing 
  const facts=venueFacts({capacity_notes:'20 Personen, erweiterbar für ungefähr 40–50 Personen'});
  assert.equal(facts.maxCeremonyGuests,null);
  assert.match(facts.capacityNote,/ungefähr 40–50/);
+});
+
+test("room totals stay out of guest counts and retain ranges and seating details", () => {
+  for (const [capacity_max, max_personen_raw] of [
+    [100, "90–100 Personen insgesamt, einschliesslich aller Beteiligten."],
+    [80, "80 Personen inklusive Paar, Zeugen und Trauperson."],
+    [70, "70 Personen insgesamt: 50 Gäste sitzend und ca. 15 Gäste stehend."]
+  ]) {
+    const facts = venueFacts({ capacity_max, max_personen_raw }, { maxCeremonyGuests: capacity_max });
+    assert.equal(facts.maxCeremonyGuests, null);
+    assert.equal(facts.capacityNote, max_personen_raw);
+  }
+  const explicit = venueFacts({ capacity_max: 32, capacity_scope: "total_including_couple_witnesses_officiant" });
+  assert.equal(explicit.maxCeremonyGuests, null);
+  assert.equal(explicit.capacityNote, "32 Personen insgesamt");
+  assert.equal(venueFacts({ capacity_max: 20, capacity_notes: "Exklusive Brautpaar" }).maxCeremonyGuests, 20);
+});
+
+test("structured fees retain the reviewed text once, including Saturday rates", () => {
+  const fees = { amount: "345 / Samstag: 470", currency: "CHF", details: "Ziviltrauung" };
+  const notes = "Gebühren: CHF 345; Samstag CHF 470. Ziviltrauung.";
+  assert.equal(venueRemarks({ fees, notes }), notes);
+  assert.equal(venueRemarks({ fees: { ...fees, amount: "CHF 125.00" } }), "CHF 125.00 – Ziviltrauung");
+  assert.equal(venueRemarks({ fees: { currency: "CHF", amount: 235 } }), "CHF 235");
+  assert.equal(venueRemarks({}, { remarks: notes + "; [object Object]" }), notes);
+});
+
+test("remove research boilerplate without exposing old notes or discarding conditions", () => {
+  const internal = "Detailadresse nicht öffentlich in Übersichtszeile; bitte Einzelseite/Kommunikation bei Bedarf ergänzen.";
+  assert.equal(venueRemarks({ notes: internal }, { remarks: "alt" }), "");
+  assert.equal(venueRemarks({ notes: internal, fees: "CHF 300" }), "CHF 300");
+  assert.equal(venueRemarks({ review_note: internal + "; Kein Apéro." }), "Kein Apéro.");
+  assert.equal(venueRemarks({ notes: "" }, { remarks: "alt" }), "");
+  assert.equal(venueRemarks({ notes: "Samstagstermine auf der Website prüfen." }), "Samstagstermine auf der Website prüfen.");
+});
+
+test("internal caveats become public guidance while verified fees stay intact", () => {
+  const notes = "Zusatzfund aus Traulokal-Datenbank; offizielle Zulassung final prüfen.";
+  assert.match(venueRemarks({ notes }), /Zivilstandsamt/);
+  assert.doesNotMatch(venueRemarks({ notes }), /Datenbank|final prüfen/);
+  assert.equal(venueRemarks({ notes: "CHF 150", fees: "CHF 150" }), "CHF 150");
 });
