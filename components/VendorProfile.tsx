@@ -4,13 +4,13 @@ import { TrackOnMount } from "./Analytics";
 import { VendorLinks } from "./VendorLinks";
 import Link from "next/link";
 import { withLocalePath, type Locale } from "@/lib/i18n";
-import { vendorText } from "@/lib/vendor-copy";
+import { vendorText, vendorLanguageIndex } from "@/lib/vendor-copy";
 import { vendorDescription, vendorConditions, vendorServiceArea, vendorSourceCitation } from "@/lib/vendor-content";
 import { FavoriteButton } from "./FavoriteButton";
 import { type Vendor } from "@/lib/vendor-profile";
 export function VendorProfile({ vendor, locale }: { vendor: Vendor; locale: Locale }) {
   const portrait = vendor.slug === "mirco-caruso";
-  const caption = { de: "KI-Illustration", fr: "Illustration par IA", it: "Illustrazione IA", en: "AI illustration" }[locale];
+  const caption = ["KI-Illustration", "Illustration par IA", "Illustrazione IA", "AI illustration"][vendorLanguageIndex(locale)];
   const t = (key: Parameters<typeof vendorText>[1]) => vendorText(locale, key);
   return <main data-analytics-entity-id={vendor.id} data-analytics-entity-type="vendor" data-analytics-surface="profile" className="mx-auto grid max-w-4xl gap-6 px-4 py-10 sm:px-6">
     <TrackOnMount eventName="vendor_profile_opened" properties={{ vendor_id: vendor.id }} />
