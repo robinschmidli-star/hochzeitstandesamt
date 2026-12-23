@@ -1,3 +1,4 @@
+import { regionalCalendarSources } from "./mvp-sources";
 import type {
   AvailabilityConnector,
   AvailabilitySourceRecord,
@@ -129,6 +130,136 @@ const officialPublishedDatesHtmlConnector: AvailabilityConnector = {
   },
 };
 
+const frenchMonths = [
+  "janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
+  "septembre", "octobre", "novembre", "décembre",
+];
+
+function regionalCalendar(source: AvailabilitySourceRecord) {
+  const entry = regionalCalendarSources.find(s => s.targetSlug === source.targetSlug &&
+    s.targetType === source.targetType && s.targetCanonicalId === source.targetCanonicalId &&
+    s.sourceUrl === source.sourceUrl);
+  if (!entry) throw new AvailabilitySourceError("Unrecognized regional calendar");
+  return entry.metadata;
+}
+
+function parseRegionalDates(html: string, source: AvailabilitySourceRecord) {
+  const { jurisdiction, section } = regionalCalendar(source);
+  // Retain the boundaries between rooms, years, list items and table cells.
+  const markup = html
+    .replace(/<!--[\s\S]*?-->|<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "")
+    .replace(/<\/?(?:span|strong|b|a|div|em|u|i)\b[^>]*>/gi, "")
+    .replace(/<([a-z0-9]+)\b[^>]*>/gi, "<$1>")
+    .replace(/&nbsp;|&#160;|\u00a0/gi, " ")
+    .replace(/&quot;/gi, '"')
+    .replace(/\s+/g, " ");
+  const dates = new Map<string, NormalizedAvailabilitySlot>();
+  const invalid = () => new AvailabilitySourceError("Unexpected published wedding date or section");
+  // An unparsed day in an otherwise valid block must not silently disappear.
+  function fields(block: string, pattern: RegExp) {
+    const values = Array.from(block.matchAll(pattern), match => decodeHtml(match[1])).filter(Boolean);
+    if (!values.length || decodeHtml(block.replace(pattern, ""))) throw invalid();
+    return values;
+  }
+  const schedule = markup.replace(/<br\s*\/?>/gi, " ").replace(/<p>\s*<\/p>/gi, " ");
+  function add(year: number, month: number, day: number, full: boolean, weekday?: number) {
+    const date = new Date(Date.UTC(year, month, day));
+    if (!year || date.getUTCFullYear() !== year || date.getUTCMonth() !== month ||
+        date.getUTCDate() !== day || (weekday !== undefined && date.getUTCDay() !== weekday)) throw invalid();
+    const key = isoDate(date);
+    if (dates.get(key)?.status === "unavailable") return;
+    dates.set(key, { externalKey: key, date, precision: "published_wedding_day",
+      status: full ? "unavailable" : "unknown", rawReference: key });
+  }
+
+  if (jurisdiction === "JU") {
+    const room = markup.split(/<h[1-6]>/i).find(part => decodeHtml(part.split("</h4>")[0]) === section);
+    const row = room?.match(/<th>\s*Dates de cérémonie\s*<\/th>(.*?)<\/tr>/i)?.[1];
+    let year = 0;
+    for (const line of (row ?? "").split(/<br>|<\/p>/i).map(decodeHtml).filter(Boolean)) {
+      if (/^Les (?:vendredis|samedis) suivants\s*:/i.test(line)) { year = 0; continue; }
+      if (/^20\d{2}$/.test(line)) { year = Number(line); continue; }
+      const m = line.match(/^(\d{1,2}(?:(?:,\s*| et )\d{1,2})*) ([a-zéû]+)( \(complet\))?$/i);
+      if (!m || (m[3] && /\D/.test(m[1]))) throw invalid();
+      for (const day of m[1].split(/,\s*| et /)) {
+        add(year, frenchMonths.indexOf(m[2].toLowerCase()), Number(day), !!m[3]);
+      }
+    }
+  } else if (jurisdiction === "GE") {
+    // Lancy publishes a rotation across four communes, not individual room availability.
+    const rest = schedule.replace(/<(h[1-6])>\s*(20\d{2})\s*<\/\1>\s*<ul>(.*?)<\/ul>/gi, (block, _, year, list) => {
+      if (!/:\s*samedi/i.test(list)) return block;
+      for (const item of fields(list, /<li>(.*?)<\/li>/gi)) {
+        const m = item.match(/^(?:Lancy|Bardonnex|Perly-Certoux|Plan-les-Ouates)\s*:\s*samedi (\d{1,2}) ([a-zéû]+) (20\d{2})( \(complet\))?$/i);
+        if (!m || m[3] !== year) throw invalid();
+        add(Number(year), frenchMonths.indexOf(m[2].toLowerCase()), Number(m[1]), !!m[4], 6);
+      }
+      return "";
+    });
+    if (/\bsamedi\s+\d/i.test(decodeHtml(rest))) throw invalid();
+  } else {
+    function germanDay(value: string, year: string, weekday: number) {
+      const m = decodeHtml(value).match(/^(?:(Freitag|Samstag),?\s+)?(\d{1,2})\.\s+([a-zä]+) (20\d{2})( \(ausgebucht\))?$/i);
+      if (!m || m[4] !== year || (m[1] && (m[1].toLowerCase() === "freitag" ? 5 : 6) !== weekday)) throw invalid();
+      add(Number(year), MONTHS[m[3].toLowerCase()], Number(m[2]), !!m[5], weekday);
+    }
+    if (jurisdiction === "UR") {
+      const rest = schedule.replace(/Suworov-Haus/g, "Suworow-Haus").replace(
+        /<p>\s*Verfügbare Daten "([^"]+)" im Jahr (20\d{2})\s*:\s*<\/p>((?:\s*<table>.*?<\/table>)+)/gi,
+        (block, name, year, tables, offset, page) => {
+          if (name !== section) return block;
+          for (const cell of fields(tables, /<td>(.*?)<\/td>/gi)) germanDay(cell, year, 5);
+          // A new separator can detach a second table from the same year's heading.
+          const tail = page.slice(offset + block.length).split(/Verfügbare Daten "/i, 1)[0];
+          if (/\b\d{1,2}\.\s+[a-zä]+\s+20\d{2}\b/i.test(decodeHtml(tail))) throw invalid();
+          return "";
+        });
+      if (decodeHtml(rest).includes('Verfügbare Daten "' + section + '"')) throw invalid();
+    } else if (jurisdiction === "SG") {
+      const rest = schedule.replace(
+        /<p>\s*Im Jahr (20\d{2}) werden im ([^<]+?) folgende (Freitag|Samstag)strauungen angeboten\s*:\s*<\/p>\s*<ul>(.*?)<\/ul>/gi,
+        (block, year, name, day, list) => {
+          if (name !== section) return block;
+          for (const item of fields(list, /<li>(.*?)<\/li>/gi)) germanDay(item, year, day === "Freitag" ? 5 : 6);
+          return "";
+        });
+      if (decodeHtml(rest).includes(section + " folgende")) throw invalid();
+    } else if (jurisdiction === "ZH") {
+      const parts = schedule.split(/<h2>\s*Ziviltrauung Samstag\s*<\/h2>/i);
+      if (parts.length !== 2) throw invalid();
+      const block = parts[1].split(/<h[1-6]>/i, 1)[0];
+      const intro = block.match(/^\s*<p>[^<]*Samstagstermine[^<]*<\/p>/i);
+      if (!intro) throw invalid();
+      // Only adjacent tables share the year. A detached continuation is ambiguous.
+      let rest = block.slice(intro[0].length).trimStart();
+      let year = "";
+      while (/^<table>/i.test(rest)) {
+        const table = rest.match(/^<table>(.*?)<\/table>/i);
+        if (!table || /<table>/i.test(table[1])) throw invalid();
+        for (const field of fields(table[1], /<td>(.*?)<\/td>/gi)) {
+          if (/^20\d{2}$/.test(field)) year = field;
+          else germanDay(field, year, 6);
+        }
+        rest = rest.slice(table[0].length).trimStart();
+      }
+      if (/<\/?(?:table|tr|th|td)>/i.test(rest) || /\b\d{1,2}\.\s+[a-zä]+\s+20\d{2}\b/i.test(decodeHtml(rest))) throw invalid();
+    }
+  }
+  if (!dates.size) throw invalid();
+  return [...dates.values()].sort((a, b) => a.date.getTime() - b.date.getTime());
+}
+
+const regionalConnector: AvailabilityConnector = {
+  key: "regional-published-dates-html",
+  async fetch(source, startRequest) {
+    regionalCalendar(source);
+    return officialPublishedDatesHtmlConnector.fetch(source, startRequest);
+  },
+  async normalize(payload, source) {
+    return parseRegionalDates(payload, source);
+  },
+};
+
 const manualConnector: AvailabilityConnector = {
   key: "manual",
   async fetch() {
@@ -141,6 +272,7 @@ const manualConnector: AvailabilityConnector = {
 
 const connectors = new Map<string, AvailabilityConnector>([
   [officialPublishedDatesHtmlConnector.key, officialPublishedDatesHtmlConnector],
+  [regionalConnector.key, regionalConnector],
   [manualConnector.key, manualConnector],
 ]);
 

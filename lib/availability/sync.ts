@@ -52,25 +52,36 @@ function sourceFailureCode(error: unknown, aborted: boolean): SourceFailure["cod
     ? "UND_ERR_CONNECT_TIMEOUT" : "SOURCE_ERROR";
 }
 
-async function syncSource(source: AvailabilitySourceRecord, sourceErrors: SourceFailure[]) {
+type PageRequest = { controller: AbortController; payload?: Promise<string> };
+
+async function syncSource(source: AvailabilitySourceRecord, sourceErrors: SourceFailure[], page: PageRequest) {
   const availabilityPrisma = getAvailabilityPrisma();
-  const controller = new AbortController();
+  const { controller } = page;
   let timeout: ReturnType<typeof setTimeout> | undefined;
   const checkedAt = new Date();
 
   try {
     const connector = getAvailabilityConnector(source);
     // Waiting for the provider's crawl delay must not consume the request timeout.
-    const payload = await connector.fetch(source, () => {
+    page.payload ??= connector.fetch(source, () => {
       timeout = setTimeout(() => controller.abort(), SOURCE_TIMEOUT_MS);
       return controller.signal;
     });
-    const slots = await connector.normalize(payload, source);
+    const slots = await connector.normalize(await page.payload, source);
     const existing = await availabilityPrisma.availabilitySlot.findMany({
       where: { sourceId: source.id },
       select: { externalKey: true, date: true, startAt: true, endAt: true, status: true, precision: true },
       orderBy: [{ date: "asc" }, { externalKey: "asc" }],
     });
+
+    if (source.connectorKey === "regional-published-dates-html") {
+      // A whole upcoming year or weekday can vanish even with no readable heading left.
+      const section = ({ date }: { date: Date }) => `${date.getUTCFullYear()}-${date.getUTCDay()}`;
+      const upcoming = new Set(slots.filter(s => s.date > checkedAt).map(section));
+      if (existing.some(s => s.date > checkedAt && !upcoming.has(section(s)))) {
+        throw new AvailabilitySourceError("Incomplete published wedding date sections");
+      }
+    }
 
     const oldFingerprint = existing.map(slotSignature).sort().join("\n");
     const newFingerprint = slots.map(normalizedSignature).sort().join("\n");
@@ -125,6 +136,20 @@ async function syncSource(source: AvailabilitySourceRecord, sourceErrors: Source
   }
 }
 
+// Shared pages are fetched once per run, including on failure. Each room keeps its
+// own validation, error state and transaction. Never cache HTML between runs.
+async function syncPages(sources: AvailabilitySourceRecord[], errors: SourceFailure[]) {
+  const pages = [...Map.groupBy(sources, source => source.sourceUrl).values()];
+  const results: Awaited<ReturnType<typeof syncSource>>[] = [];
+  for (let i = 0; i < pages.length; i += CONCURRENCY) {
+    await Promise.all(pages.slice(i, i + CONCURRENCY).map(async group => {
+      const page = { controller: new AbortController() };
+      for (const source of group) results.push(await syncSource(source, errors, page));
+    }));
+  }
+  return results;
+}
+
 async function syncBatch() {
   const availabilityPrisma = getAvailabilityPrisma();
   const startedAt = new Date();
@@ -134,13 +159,10 @@ async function syncBatch() {
     const allActive = await availabilityPrisma.availabilitySource.findMany({ where: { active: true }, orderBy: { targetSlug: "asc" } });
     const dueSources = allActive.filter((source) =>
       isAvailabilitySourceDue(source.lastCheckedAt, source.syncFrequencyMinutes, startedAt));
-    const results: Awaited<ReturnType<typeof syncSource>>[] = [];
-
-    for (let index = 0; index < dueSources.length; index += CONCURRENCY) {
-      const chunk = dueSources.slice(index, index + CONCURRENCY);
-      const chunkResults = await Promise.all(chunk.map((source) => syncSource(source as AvailabilitySourceRecord, sourceErrors)));
-      results.push(...chunkResults);
-    }
+    // Run the independent regional hosts during Bern's mandatory 40s stagger.
+    const queues = Map.groupBy(dueSources, source => source.connectorKey);
+    const results = (await Promise.all([...queues.values()].map(group =>
+      syncPages(group as AvailabilitySourceRecord[], sourceErrors)))).flat();
 
     const successfulSources = results.filter((result) => result.ok).length;
     const failedSources = results.length - successfulSources;

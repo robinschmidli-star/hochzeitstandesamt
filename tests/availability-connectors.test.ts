@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getAvailabilityConnector, parseGermanPublishedDates } from "../lib/availability/connectors";
-import { availabilityMvpSources } from "../lib/availability/mvp-sources";
+import { availabilityMvpSources, regionalCalendarSources } from "../lib/availability/mvp-sources";
+import { swissRegistryOffices } from "../lib/registry-data";
 import { ceremonyVenues } from "../lib/ceremony-venues";
 
 test("parses published German wedding dates conservatively", () => {
@@ -117,3 +118,102 @@ for (const [slug, booked, unmarked, bookedKey, unknownKey] of [
     ]);
   });
 }
+
+test("regional sources are bound to existing IDs, with no automated Winterthur or booking requests", () => {
+  const active = availabilityMvpSources.filter(s => s.active);
+  assert.equal(new Set(active.map(s => s.targetSlug)).size, 11);
+  const jura = availabilityMvpSources.filter(s => s.metadata.jurisdiction === "JU");
+  assert.equal(jura.length, 6);
+  assert.ok(jura.every(s => !s.active));
+  assert.ok(!active.some(s => /winterthur|planyo/i.test(s.sourceUrl)));
+  for (const source of regionalCalendarSources) {
+    const office = swissRegistryOffices.find(o => o.canonicalId === source.metadata.officeId);
+    assert.equal(office?.name, source.metadata.office);
+    assert.equal(office?.canton, source.metadata.jurisdiction);
+    const venue = ceremonyVenues.find(v => v.canonicalId === source.targetCanonicalId);
+    if (source.targetType === "venue") assert.equal(venue?.standesamt_id, office?.canonicalId);
+    const target = source.targetType === "venue" ? venue : office;
+    assert.equal(target?.slug, source.targetSlug);
+    assert.equal(target?.canonicalId, source.targetCanonicalId);
+  }
+});
+
+function regional(slug: string) {
+  const source = regionalCalendarSources.find(s => s.targetSlug === slug);
+  assert.ok(source);
+  const record = { ...source, id: slug };
+  const connector = getAvailabilityConnector(record);
+  return { record, connector, parse: (html: string) => connector.normalize(html, record) };
+}
+
+test("Jura separates rooms and weekday groups, expands French dates and scopes COMPLET", async () => {
+  const room = regional("salle-du-tribunal-2e-etage-ancienne-prefecture-saignelegier");
+  const html = `<h4>Autre salle</h4><tr><th>Dates de cérémonie</th><td><p>2027</p><p>17 avril</p></td></tr>
+    <h4 class="title">${room.record.metadata.section}</h4>
+    <tr><th scope="row">Dates de cérémonie</th><td>&nbsp;</td><td>
+    <p>Les vendredis suivants :</p><p><strong>2027</strong><br />26 février<br>4, 11 et 25 juin</p>
+    <p>Les samedis suivants :</p><p>2027<br>17 avril (COMPLET)<br>26 juin<br>17 avril</p></td></tr>
+    <h4>Galerie</h4><p>9 décembre</p>`;
+  const days = await room.parse(html);
+  assert.deepEqual(days.map(s => s.externalKey), ["2027-02-26", "2027-04-17", "2027-06-04", "2027-06-11", "2027-06-25", "2027-06-26"]);
+  assert.deepEqual(days.filter(s => s.status === "unavailable").map(s => s.externalKey), ["2027-04-17"]);
+  assert.ok(days.every(s => s.precision === "published_wedding_day" && s.status !== "available"));
+  for (const change of ["31 février", "2 au 8 juin", "5 et 19 juin (COMPLET)"]) {
+    await assert.rejects(room.parse(html.replace("26 février", change)), /Unexpected/);
+  }
+  await assert.rejects(room.parse(html.replaceAll("2027", "")), /Unexpected/);
+});
+
+test("Uri scopes adjacent tables to the named venue and does not infer free appointments", async () => {
+  const { parse } = regional("suworow-haus");
+  const html = `<p>Verfügbare Daten "Schloss Rudenz" im Jahr 2027:</p><table><td>Freitag, 12. März 2027</td></table>
+    <p><br><b>Verfügbare Daten "Suworov-Haus" im Jahr 2027:</b></p>
+    <table><td>Freitag, 15. Januar 2027</td></table><p>&nbsp;</p><table><td>Freitag 23. Juli 2027</td></table>
+    <p>Verfügbare Zeiten:</p><table><td>10.00 Uhr</td></table>`;
+  const days = await parse(html);
+  assert.deepEqual(days.map(s => [s.externalKey, s.status]), [["2027-01-15", "unknown"], ["2027-07-23", "unknown"]]);
+  await assert.rejects(parse(html.replace("23. Juli 2027", "23. Juli 2028")), /Unexpected/);
+  await assert.rejects(parse(html.replace("<p>&nbsp;</p>", "<hr>")), /Unexpected/);
+  await assert.rejects(parse(html.replace("<td>Freitag 23", "<th>Freitag 23")), /Unexpected/);
+  await assert.rejects(parse(html.replace("Suworov-Haus", "Anderer Saal")), /Unexpected/);
+});
+
+test("Lancy uses the canonical office and accounts for every dated year regardless of heading level", async () => {
+  const { record, parse } = regional("arrondissement-de-l-etat-civil-de-lancy-grand-lancy-ge");
+  assert.equal(record.targetCanonicalId, "5f2ae8a9-5cfa-5e38-a391-9b5fa9420132");
+  const html = `<h4>2026</h4><ul><li>Lancy : samedi 25 avril 2026</li></ul>
+    <h3>2027</h3><ul><li>Bardonnex : samedi 24 avril 2027 (complet)</li></ul>`;
+  assert.deepEqual((await parse(html)).map(s => [s.externalKey, s.status]),
+    [["2026-04-25", "unknown"], ["2027-04-24", "unavailable"]]);
+  await assert.rejects(parse(html.replace("<h3>2027</h3>", "<p>2027</p>")), /Unexpected/);
+});
+
+test("Rapperswil ignores adjacent rooms, scripts and statuses outside the dated item", async () => {
+  const { parse } = regional("schloss-rapperswil");
+  const html = `<p>Im Jahr 2027 werden im Schloss Rapperswil folgende Freitagstrauungen angeboten:</p>
+    <ul><li>Freitag, 8. Januar 2027</li></ul>
+    <p>Im <strong>Jahr 2027</strong> werden im Schloss Rapperswil folgende Samstagstrauungen angeboten :</p>
+    <ul><li>Samstag, 9. Januar 2027</li><li>Samstag, 3. April 2027 (ausgebucht)&nbsp;</li></ul>
+    <p>Eschenbach</p><ul><li>Samstag, 18. September 2027</li></ul>`;
+  assert.deepEqual((await parse(html)).map(s => [s.externalKey, s.status]),
+    [["2027-01-08", "unknown"], ["2027-01-09", "unknown"], ["2027-04-03", "unavailable"]]);
+  await assert.rejects(parse(html.replace("angeboten :", "angeboten ab:")), /Unexpected/);
+  await assert.rejects(parse(`<script>${html}</script>`), /Unexpected/);
+  await assert.rejects(parse(html.replace("9. Januar", "8. Januar")), /Unexpected/);
+});
+
+test("office schedules require a matching year and Saturday, and reject URL substitutions", async () => {
+  const offices = regionalCalendarSources.filter(s => s.targetType === "office");
+  assert.equal(offices.length, 2);
+  for (const source of offices) {
+    const { record, connector, parse } = regional(source.targetSlug);
+    const html = source.metadata.jurisdiction === "GE"
+      ? "<h4>2027</h4><ul><li>Perly-Certoux : samedi 27 février 2027</li></ul>"
+      : "<h2>Ziviltrauung Samstag</h2><p>Samstagstermine</p><table><td>2027</td><td>27. Februar 2027</td></table>";
+    assert.deepEqual((await parse(html)).map(s => [s.externalKey, s.status]), [["2027-02-27", "unknown"]]);
+    await assert.rejects(parse(html.replace("2027", "2026")), /Unexpected/);
+    await assert.rejects(parse(html.replace("27 ", "28 ").replace("27. ", "28. ")), /Unexpected/);
+    await assert.rejects(connector.fetch({ ...record, sourceUrl: "https://example.test/" },
+      () => assert.fail("unregistered URL reached the network")), /Unrecognized/);
+  }
+});
