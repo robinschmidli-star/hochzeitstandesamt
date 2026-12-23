@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { isAvailabilitySourceDue, runAvailabilitySync } from "../lib/availability/sync";
 import { getAvailabilityPrisma } from "../lib/availability/prisma";
+import { evaluateAvailabilityHealth } from "../lib/availability/monitor";
 import { availabilityMvpSources, regionalCalendarSources } from "../lib/availability/mvp-sources";
 
 test("allows a minute of daily scheduling jitter without making an immediate retry due", () => {
@@ -61,7 +62,8 @@ test("sync isolates source failures, preserves stale data and finalizes failed b
     if (lookupFails) throw new Error("lookup failed");
     return sources;
   });
-  t.mock.method(db.availabilitySlot, "findMany", async () => slots);
+  let previousSlots = slots;
+  t.mock.method(db.availabilitySlot, "findMany", async () => previousSlots);
   t.mock.method(db.availabilitySource, "update", async (args: typeof sourceUpdates[number]) => {
     if (errorWriteFails) throw new Error("error logging failed");
     sourceUpdates.push(args);
@@ -138,6 +140,51 @@ test("sync isolates source failures, preserves stale data and finalizes failed b
     ]);
   });
 
+  await t.test("incomplete regional sections preserve stored days and fail monitoring", async t => {
+    const now = new Date("2026-12-23T05:00:00Z");
+    t.mock.timers.enable({ apis: ["Date"], now: now.getTime() });
+    let html = "";
+    t.mock.method(globalThis, "fetch", async () => new Response(html));
+    const stored = (...keys: string[]) => keys.map(externalKey =>
+      ({ ...slots[0], externalKey, date: new Date(externalKey) }));
+    const before = replaced.length;
+    for (const [slug, old, partial] of [
+      ["arrondissement-de-l-etat-civil-de-lancy-grand-lancy-ge", ["2026-12-26", "2027-04-24"],
+        "<h4>2026</h4><ul><li>Lancy : samedi 26 décembre 2026</li></ul>"],
+      ["schloss-rapperswil", ["2027-01-08", "2027-01-09"],
+        "<p>Im Jahr 2027 werden im Schloss Rapperswil folgende Freitagstrauungen angeboten:</p><ul><li>8. Januar 2027</li></ul>"],
+      ["schloss-rudenz", ["2027-01-15", "2027-07-23"],
+        '<p>Verfügbare Daten "Schloss Rudenz" im Jahr 2027:</p><table><td>15. Januar 2027</td></table><table><th>23. Juli 2027</th></table>'],
+    ] as const) {
+      const calendar = regionalCalendarSources.find(s => s.targetSlug === slug)!;
+      sources = [{ ...calendar, id: slug, lastCheckedAt: null }];
+      previousSlots = stored(...old);
+      html = partial;
+      const result = await runAvailabilitySync();
+      assert.equal(result.failedSources, 1);
+      assert.equal(replaced.length, before);
+      const write = sourceUpdates.at(-1)!;
+      assert.equal(write.where.id, slug);
+      assert.ok(write.data.lastError && !("lastSuccessAt" in write.data));
+      const run = updates.at(-1)!;
+      assert.equal(run.status, "failed");
+      assert.deepEqual(run.metadata.sourceErrors, [{ sourceId: slug, code: "SOURCE_ERROR" }]);
+      const health = evaluateAvailabilityHealth(
+        { ...run, startedAt: now, completedAt: now, failedSources: result.failedSources },
+        availabilityMvpSources.filter(s => s.active).map(s => ({ ...s, lastSuccessAt: now,
+          lastError: s.targetSlug === slug ? String(write.data.lastError) : null })), now);
+      assert.equal(health.healthy, false);
+      assert.deepEqual(health.issues, [{ code: "run_failed" }, { code: "source_failed", source: slug }]);
+    }
+    // A past year may roll off, and a valid remaining section may shrink.
+    previousSlots = stored("2026-01-16", "2027-01-15", "2027-07-23");
+    html = '<p><br>Verfügbare Daten "Schloss Rudenz" im Jahr 2027:</p><table><td>15. Januar 2027</td></table>';
+    assert.equal((await runAvailabilitySync()).successfulSources, 1);
+    assert.deepEqual(replaced.slice(before), ["schloss-rudenz"]);
+    assert.equal(sourceUpdates.at(-1)?.data.lastError, null);
+  });
+
+  previousSlots = [];
   await t.test("shared pages isolate a missing room and do not retry a failed request per venue", async t => {
     const jura = regionalCalendarSources.filter(s => s.metadata.jurisdiction === "JU");
     sources = jura.map(s => ({ ...s, id: s.targetSlug, lastCheckedAt: null }));

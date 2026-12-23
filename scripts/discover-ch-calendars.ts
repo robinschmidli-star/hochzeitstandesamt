@@ -52,7 +52,7 @@ const manualReviews = [
     "État de Vaud", "Amtliche Verfahrensbeschreibung nennt Vorreservation unter Voraussetzungen und die Terminvereinbarung im Verfahren."],
 ] as const;
 
-// Snapshot of the 2026-12-22 production check (Bern, PR #23) and isolated HTML checks.
+// Bern and Jura reviewed 2026-12-22, active regional HTML rechecked 2026-12-23.
 // The optional Bern probe replaces its snapshot. New targets need their own evidence.
 const reviewedDays = new Map<string, number>([
   ["schloss-spiez", 24],
@@ -67,10 +67,10 @@ const reviewedDays = new Map<string, number>([
   ["salle-du-rez-de-chaussee-ancienne-prefecture-saignelegier", 14],
   ["salle-voutee-de-l-hotel-dieu-porrentruy", 8],
   ["schloss-a-pro", 16],
-  ["schloss-rudenz", 12],
+  ["schloss-rudenz", 16],
   ["suworow-haus", 16],
   ["schloss-rapperswil", 34],
-  ["arrondissement-de-l-etat-civil-de-lancy-grand-lancy-ge-46f3b13a", 28],
+  ["arrondissement-de-l-etat-civil-de-lancy-grand-lancy-ge", 28],
   ["zivilstandsamt-zollikon-zollikon-zh", 5],
 ]);
 
@@ -85,7 +85,8 @@ function reviewedCalendars(probeBernLive: boolean): Evidence[] {
     const section = "section" in source.metadata ? source.metadata.section : source.targetSlug;
     return [{
       office_id: id, target_slug: source.targetSlug, calendar_url: source.sourceUrl,
-      calendar_status: "published_dates_html" as const, checked_at: "2026-12-22",
+      calendar_status: "published_dates_html" as const,
+      checked_at: source.active && source.metadata.jurisdiction !== "BE" ? "2026-12-23" : "2026-12-22",
       confidence: "high" as const, access_requires_login: false, checked: true,
       provider: source.metadata.jurisdiction === "BE" ? "Kanton Bern · Zivilstand (HTML)" : new URL(source.sourceUrl).hostname,
       published_days,

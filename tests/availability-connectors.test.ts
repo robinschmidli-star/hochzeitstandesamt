@@ -167,21 +167,37 @@ test("Jura separates rooms and weekday groups, expands French dates and scopes C
 test("Uri scopes adjacent tables to the named venue and does not infer free appointments", async () => {
   const { parse } = regional("suworow-haus");
   const html = `<p>Verfügbare Daten "Schloss Rudenz" im Jahr 2027:</p><table><td>Freitag, 12. März 2027</td></table>
-    <p><b>Verfügbare Daten "Suworov-Haus" im Jahr 2027:</b></p>
-    <table><td>Freitag, 15. Januar 2027</td></table> <table><td>Freitag 23. Juli 2027</td></table>
+    <p><br><b>Verfügbare Daten "Suworov-Haus" im Jahr 2027:</b></p>
+    <table><td>Freitag, 15. Januar 2027</td></table><p>&nbsp;</p><table><td>Freitag 23. Juli 2027</td></table>
     <p>Verfügbare Zeiten:</p><table><td>10.00 Uhr</td></table>`;
   const days = await parse(html);
   assert.deepEqual(days.map(s => [s.externalKey, s.status]), [["2027-01-15", "unknown"], ["2027-07-23", "unknown"]]);
   await assert.rejects(parse(html.replace("23. Juli 2027", "23. Juli 2028")), /Unexpected/);
+  await assert.rejects(parse(html.replace("<p>&nbsp;</p>", "<hr>")), /Unexpected/);
+  await assert.rejects(parse(html.replace("<td>Freitag 23", "<th>Freitag 23")), /Unexpected/);
   await assert.rejects(parse(html.replace("Suworov-Haus", "Anderer Saal")), /Unexpected/);
+});
+
+test("Lancy uses the canonical office and accounts for every dated year regardless of heading level", async () => {
+  const { record, parse } = regional("arrondissement-de-l-etat-civil-de-lancy-grand-lancy-ge");
+  assert.equal(record.targetCanonicalId, "5f2ae8a9-5cfa-5e38-a391-9b5fa9420132");
+  const html = `<h4>2026</h4><ul><li>Lancy : samedi 25 avril 2026</li></ul>
+    <h3>2027</h3><ul><li>Bardonnex : samedi 24 avril 2027 (complet)</li></ul>`;
+  assert.deepEqual((await parse(html)).map(s => [s.externalKey, s.status]),
+    [["2026-04-25", "unknown"], ["2027-04-24", "unavailable"]]);
+  await assert.rejects(parse(html.replace("<h3>2027</h3>", "<p>2027</p>")), /Unexpected/);
 });
 
 test("Rapperswil ignores adjacent rooms, scripts and statuses outside the dated item", async () => {
   const { parse } = regional("schloss-rapperswil");
-  const html = `<p>Im <strong>Jahr 2027</strong> werden im Schloss Rapperswil folgende Samstagstrauungen angeboten:</p>
+  const html = `<p>Im Jahr 2027 werden im Schloss Rapperswil folgende Freitagstrauungen angeboten:</p>
+    <ul><li>Freitag, 8. Januar 2027</li></ul>
+    <p>Im <strong>Jahr 2027</strong> werden im Schloss Rapperswil folgende Samstagstrauungen angeboten :</p>
     <ul><li>Samstag, 9. Januar 2027</li><li>Samstag, 3. April 2027 (ausgebucht)&nbsp;</li></ul>
     <p>Eschenbach</p><ul><li>Samstag, 18. September 2027</li></ul>`;
-  assert.deepEqual((await parse(html)).map(s => [s.externalKey, s.status]), [["2027-01-09", "unknown"], ["2027-04-03", "unavailable"]]);
+  assert.deepEqual((await parse(html)).map(s => [s.externalKey, s.status]),
+    [["2027-01-08", "unknown"], ["2027-01-09", "unknown"], ["2027-04-03", "unavailable"]]);
+  await assert.rejects(parse(html.replace("angeboten :", "angeboten ab:")), /Unexpected/);
   await assert.rejects(parse(`<script>${html}</script>`), /Unexpected/);
   await assert.rejects(parse(html.replace("9. Januar", "8. Januar")), /Unexpected/);
 });

@@ -74,6 +74,15 @@ async function syncSource(source: AvailabilitySourceRecord, sourceErrors: Source
       orderBy: [{ date: "asc" }, { externalKey: "asc" }],
     });
 
+    if (source.connectorKey === "regional-published-dates-html") {
+      // A whole upcoming year or weekday can vanish even with no readable heading left.
+      const section = ({ date }: { date: Date }) => `${date.getUTCFullYear()}-${date.getUTCDay()}`;
+      const upcoming = new Set(slots.filter(s => s.date > checkedAt).map(section));
+      if (existing.some(s => s.date > checkedAt && !upcoming.has(section(s)))) {
+        throw new AvailabilitySourceError("Incomplete published wedding date sections");
+      }
+    }
+
     const oldFingerprint = existing.map(slotSignature).sort().join("\n");
     const newFingerprint = slots.map(normalizedSignature).sort().join("\n");
     const changed = oldFingerprint !== newFingerprint;

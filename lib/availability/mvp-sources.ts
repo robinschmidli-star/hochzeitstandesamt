@@ -63,9 +63,9 @@ export const regionalCalendarSources = [
       ["schloss-rapperswil", "ad7b549a-e537-56ca-a606-dfbaaf270e62",
         "Schloss Rapperswil"],
     ]),
-  ...regionalCalendars("GE", "Arrondissement de l’état civil de Lancy", "46f3b13a-8dba-5016-af70-0b2f5f740a00",
+  ...regionalCalendars("GE", "Arrondissement de l'état civil de Lancy", "5f2ae8a9-5cfa-5e38-a391-9b5fa9420132",
     "https://www.lancy.ch/prestations/mariage-ou-conversion-dun-partenariat-en-mariage", [
-      ["arrondissement-de-l-etat-civil-de-lancy-grand-lancy-ge-46f3b13a", "46f3b13a-8dba-5016-af70-0b2f5f740a00", "Samedis"],
+      ["arrondissement-de-l-etat-civil-de-lancy-grand-lancy-ge", "5f2ae8a9-5cfa-5e38-a391-9b5fa9420132", "Samedis"],
     ], "office"),
   ...regionalCalendars("ZH", "Zivilstandsamt Zollikon", "34a1ec02-f977-510c-9d34-326980f73327",
     "https://www.zollikon.ch/ehe-partnerschaft-scheidung-trennung/62665", [
