@@ -141,7 +141,7 @@ test("sync isolates source failures, preserves stale data and finalizes failed b
   });
 
   await t.test("Zollikon keeps every Saturday across adjacent tables and stops at the next heading", async t => {
-    const calendar = regionalCalendarSources.find(s => s.metadata.jurisdiction === "ZH")!;
+    const calendar = regionalCalendarSources.find(s => s.targetSlug === "zivilstandsamt-zollikon-zollikon-zh")!;
     sources = [{ ...calendar, id: calendar.targetSlug, lastCheckedAt: null }];
     const days = ["2027-05-15", "2027-06-26", "2027-08-28", "2027-09-18", "2027-10-09"];
     previousSlots = days.map(externalKey => ({ ...slots[0], externalKey, date: new Date(externalKey) }));
@@ -183,6 +183,8 @@ test("sync isolates source failures, preserves stale data and finalizes failed b
       ["zivilstandsamt-zollikon-zollikon-zh", ["2027-05-15", "2027-06-26"],
         "<h2>Ziviltrauung Samstag</h2><p>Samstagstermine</p><table><td>2027</td><td>15. Mai 2027</td></table>" +
         "<p>Weitere Termine</p><table><td>26. Juni 2027</td></table>"],
+      ["zivilstandsamt-surselva-ilanz-gr", ["2027-02-27", "2027-05-22"],
+        "<h2>Samstagstrauungen 2027</h2><ul><li>27. Februar</li><li>22. Mai (unklar)</li></ul>"],
       ["schloss-rudenz", ["2027-01-15", "2027-07-23"],
         '<p>Verfügbare Daten "Schloss Rudenz" im Jahr 2027:</p><table><td>15. Januar 2027</td></table><table><th>23. Juli 2027</th></table>'],
     ] as const) {
@@ -248,6 +250,16 @@ test("sync isolates source failures, preserves stale data and finalizes failed b
       "www.rapperswil-jona.ch": "<p>Im Jahr 2027 werden im Schloss Rapperswil folgende Samstagstrauungen angeboten:</p><ul><li>Samstag, 9. Januar 2027</li></ul>",
       "www.zollikon.ch": "<h2>Ziviltrauung Samstag</h2><p>Samstagstermine</p><table><tr><td>2027</td></tr><tr><td>15. Mai 2027</td></tr></table>",
       "www.lancy.ch": "<h4>2027</h4><ul><li>Lancy : samedi 24 avril 2027</li></ul>",
+      "www.schoeftland.ch": "<table><tr><td>Samstagtermine 2027</td></tr><tr><td><p>Samstag, 27. Februar 2027</p></td></tr></table>",
+      "www.regiun-surselva.ch": "<h2>Samstagstrauungen 2027</h2><ul><li>27. Februar</li></ul>",
+      "www.sursee.ch": "<p>Möchten Sie an einem Samstag im Rathaus in Sursee heiraten?</p>" +
+        "<p>Wir bieten Ziviltrauungen an folgenden Samstagen an:</p><ul><li>10. April 2027</li></ul>",
+      "willisau.ch": "<p>Samstagstrauungen</p><p>2027</p><p>Samstag, 05. Juni<br>" +
+        "Landvogteischloss Willisau, Rathaus Willisau, Schloss Pfyffer Altishofen</p><p>Spezielle Daten</p>",
+      "www.maennedorf.ch": "<p>Im 2027 sind an folgenden Freitagen Trauungen in Meilen im Meile-Stübli im Gasthof Löwen geplant:</p>" +
+        "<ul><li>Freitag, 23. April 2027</li></ul><p>Im 2027 führen wir an folgenden Samstagen Trauungen im Untervogthaus in Männedorf durch:</p>" +
+        "<ul><li>Samstag, 22. Mai 2027</li></ul>",
+      "www.waedenswil.ch": "<p>In den Sommermonaten trauen wir in Wädenswil an folgenden Samstagen:</p><ul><li>22. Mai 2027</li></ul>",
     };
     t.mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
       assert.equal(options.redirect, "error");
@@ -276,9 +288,9 @@ test("sync isolates source failures, preserves stale data and finalizes failed b
     assert.deepEqual(starts, [0, 10_000, 20_000, 30_000, 40_000]);
     t.mock.timers.tick(24_999);
     const result = await pending;
-    assert.equal(result.successfulSources, 11);
-    assert.equal(pages.size, 9);
-    assert.ok(![...pages.keys()].some(url => new URL(url).hostname === "www.jura.ch"));
+    assert.equal(result.successfulSources, 20);
+    assert.equal(pages.size, 15);
+    assert.ok(![...pages.keys()].some(url => /jura\.ch|winterthur|planyo/i.test(url)));
     assert.ok([...pages.values()].every(count => count === 1));
     assert.equal(result.failedSources, 0);
     assert.equal(updates.at(-1)?.metadata.sourceErrors, undefined);

@@ -135,6 +135,17 @@ const frenchMonths = [
   "septembre", "octobre", "novembre", "décembre",
 ];
 
+// Identify the date list by its own introduction, never by a date elsewhere on the page.
+// A year in the introduction also constrains any explicit years in the rows.
+const publishedLists = [
+  ["Samstagtermine", /<td>\s*Samstagtermine (20\d{2})\s*<\/td>\s*<\/tr>\s*<tr>\s*<td>/gi, 6],
+  ["Samstagstrauungen", /<h2>\s*Samstagstrauungen (20\d{2})\s*<\/h2>/gi, 6],
+  ["Rathaus in Sursee", /<p>[^<]*Samstag im Rathaus in Sursee heiraten\?\s*<\/p>\s*<p>[^<]*Ziviltrauungen an folgenden Samstagen an:\s*<\/p>/gi, 6],
+  ["Meile-Stübli", /<p>\s*Im (20\d{2}) sind an folgenden Freitagen Trauungen in Meilen im Meile-Stübli im Gasthof Löwen geplant:\s*<\/p>/gi, 5],
+  ["Untervogthaus", /<p>\s*Im (20\d{2}) führen wir an folgenden Samstagen Trauungen im Untervogthaus in Männedorf durch:\s*<\/p>/gi, 6],
+  ["Trauung am Samstag", /In den Sommermonaten trauen wir in Wädenswil an folgenden Samstagen:\s*<\/p>/gi, 6],
+] as const;
+
 function regionalCalendar(source: AvailabilitySourceRecord) {
   const entry = regionalCalendarSources.find(s => s.targetSlug === source.targetSlug &&
     s.targetType === source.targetType && s.targetCanonicalId === source.targetCanonicalId &&
@@ -203,7 +214,43 @@ function parseRegionalDates(html: string, source: AvailabilitySourceRecord) {
       if (!m || m[4] !== year || (m[1] && (m[1].toLowerCase() === "freitag" ? 5 : 6) !== weekday)) throw invalid();
       add(Number(year), MONTHS[m[3].toLowerCase()], Number(m[2]), !!m[5], weekday);
     }
-    if (jurisdiction === "UR") {
+    const list = publishedLists.find(([name]) => name === section);
+    if (list) {
+      const [, intro, weekday] = list;
+      const matches = [...schedule.matchAll(intro)];
+      if (matches.length !== 1) throw invalid();
+      const [heading] = matches;
+      const year = heading[1];
+      const tail = schedule.slice(heading.index + heading[0].length);
+      const cell = section === "Samstagtermine";
+      const block = tail.match(cell ? /^\s*(.*?)<\/td>/i : /^\s*<ul>(.*?)<\/ul>/i);
+      if (!block) throw invalid();
+      const rest = tail.slice(block[0].length);
+      if (cell ? !/^\s*<\/tr>\s*(?:<\/tbody>\s*)?<\/table>/i.test(rest)
+        : /^\s*(?:<hr>\s*)*<(?:ul|ol|li|table)>/i.test(rest)) throw invalid();
+      for (const item of fields(block[1], cell ? /<p>(.*?)<\/p>/gi : /<li>(.*?)<\/li>/gi)) {
+        const rowYear = item.match(/\b20\d{2}\b/)?.[0];
+        const expectedYear = year ?? rowYear;
+        if (!expectedYear) throw invalid();
+        const day = rowYear ? item : item.replace(/( \(ausgebucht\))?$/i, " " + year + "$1");
+        germanDay(day, expectedYear, weekday);
+      }
+    } else if (jurisdiction === "LU") {
+      // Willisau publishes one row per Saturday, followed by the named venues.
+      const parts = schedule.split(/<p>\s*Samstagstrauungen\s*<\/p>/i);
+      if (parts.length !== 2) throw invalid();
+      const calendar = parts[1].split(/<p>\s*Spezielle Daten\s*<\/p>/i);
+      if (calendar.length !== 2) throw invalid();
+      let year = "";
+      for (const row of fields(calendar[0], /<p>(.*?)<\/p>/gi)) {
+        if (/^20\d{2}$/.test(row)) { year = row; continue; }
+        const m = row.match(/^Samstag,\s*(\d{1,2}\.\s+[a-zä]+)\s+(.+)$/i);
+        if (!m || !year) throw invalid();
+        const venues = m[2].split(/\s*,\s*/);
+        if (venues.some(v => v.includes(section) && v !== section)) throw invalid();
+        if (venues.includes(section)) germanDay(m[1] + " " + year, year, 6);
+      }
+    } else if (jurisdiction === "UR") {
       const rest = schedule.replace(/Suworov-Haus/g, "Suworow-Haus").replace(
         /<p>\s*Verfügbare Daten "([^"]+)" im Jahr (20\d{2})\s*:\s*<\/p>((?:\s*<table>.*?<\/table>)+)/gi,
         (block, name, year, tables, offset, page) => {

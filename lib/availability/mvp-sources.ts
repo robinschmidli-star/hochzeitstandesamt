@@ -34,6 +34,33 @@ function regionalCalendars(
 }
 
 export const regionalCalendarSources = [
+  ...regionalCalendars("AG", "Regionales Zivilstandsamt Schöftland", "ad1f26b9-1ab4-565d-bf89-e66b74ed0571",
+    "https://www.schoeftland.ch/dienstleistungen/61243", [
+      ["regionales-zivilstandsamt-schoftland-schoftland-ag", "ad1f26b9-1ab4-565d-bf89-e66b74ed0571", "Samstagtermine"],
+    ], "office"),
+  ...regionalCalendars("GR", "Zivilstandsamt Surselva", "1bc83d1d-3d3d-5d63-b9d9-8e0628f00335",
+    "https://www.regiun-surselva.ch/de/zivilstandsamt/ehe", [
+      ["zivilstandsamt-surselva-ilanz-gr", "1bc83d1d-3d3d-5d63-b9d9-8e0628f00335", "Samstagstrauungen"],
+    ], "office"),
+  ...regionalCalendars("LU", "Regionales Zivilstandsamt Sursee", "c50e1702-bb5a-585e-80d1-a9ce52780657",
+    "https://www.sursee.ch/dienstleistungen/15202", [
+      ["trauzimmer-und-burgersaal-im-rathaus-sursee", "e2484210-74d9-5a85-90b2-534f6910bf84", "Rathaus in Sursee"],
+    ]),
+  ...regionalCalendars("LU", "Regionales Zivilstandsamt Amt Willisau", "b05f84fa-548c-5b48-bbfc-9371310e2929",
+    "https://willisau.ch/leben-wohnen/leben/zivilstandswesen/", [
+      ["landvogteischloss-willisau", "27c12414-98a3-5bb5-b893-a00d57f5eefe", "Landvogteischloss Willisau"],
+      ["rathaus-willisau", "69e29a74-be85-553a-8a48-3a585c8c1bdb", "Rathaus Willisau"],
+      ["schloss-pfyffer-altishofen", "b7ab0c3c-abbd-571e-ad78-d60cc3696a71", "Schloss Pfyffer Altishofen"],
+    ]),
+  ...regionalCalendars("ZH", "Zivilstandskreis Männedorf", "b901eb10-f368-5340-a2c6-0d85ab86d10c",
+    "https://www.maennedorf.ch/dienstleistungen/130", [
+      ["meile-stubli-restaurant-lowen-meilen-meilen", "c060910c-73fd-5c67-a224-cee75141c901", "Meile-Stübli"],
+      ["prunkzimmer-untervogthaus", "3a520885-9b7b-5194-a7f2-ddbbe7d0658b", "Untervogthaus"],
+    ]),
+  ...regionalCalendars("ZH", "Zivilstandskreis Wädenswil", "9b3e547d-a207-5556-bb68-f35790060f9c",
+    "https://www.waedenswil.ch/dienstleistungen/20889", [
+      ["zivilstandskreis-wadenswil-wadenswil-zh", "9b3e547d-a207-5556-bb68-f35790060f9c", "Trauung am Samstag"],
+    ], "office"),
   ...regionalCalendars("JU", "Office de l'état civil du Jura", "e9706cca-2e04-58f1-9bb2-dfb51f1afcbd",
     "https://www.jura.ch/fr/Autorites/Administration/DSJP/SPOP/Etat-civil/Mariage/Dates-officielles/Dates-officielles-pour-la-celebration-des-mariages.html", [
       ["salle-des-mariages-hotel-de-ville-de-delemont", "3e18ae96-3b40-5ef5-932c-5943a2d12839",
