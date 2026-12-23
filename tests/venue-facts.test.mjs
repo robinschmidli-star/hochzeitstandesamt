@@ -101,3 +101,23 @@ test("internal caveats become public guidance while verified fees stay intact", 
   assert.doesNotMatch(venueRemarks({ notes }), /Datenbank|final prüfen/);
   assert.equal(venueRemarks({ notes: "CHF 150", fees: "CHF 150" }), "CHF 150");
 });
+
+test("Brugg retains the confirmed times and prior coordination without a Friday under Saturday", () => {
+  const saturday_available = "Freitag 16:00 nach Absprache für auswärtige Traulokale";
+  for (const ceremony_days of ["Freitag und ausgewählte Samstage", "Freitag sowie bestimmte Samstage; Termin beim Schlossrestaurant vorgängig abstimmen."]) {
+    const ceremony_times = "Freitag 16.00 Uhr, ausgewählte Samstage 12.30 Uhr";
+    const facts = venueFacts({ ceremony_days, ceremony_times, saturday_available });
+    assert.equal(facts.ceremonyDaysNote, ceremony_days);
+    assert.equal(facts.ceremonyTimes, ceremony_times);
+    assert.equal(facts.ceremonySaturday, null);
+  }
+});
+
+test("Glarus keeps conditional and unconfirmed Saturdays distinct", () => {
+  const conditional = venueFacts({ saturday_available: "ja, in Absprache Samstagnachmittag ausser Schulferien/vor/nach Feiertagen" });
+  assert.match(conditional.ceremonyDaysNote, /^Samstagnachmittag nach Absprache.*Schulferien.*vor und nach Feiertagen/);
+  assert.equal(conditional.ceremonySaturday, null);
+  const unknown = venueFacts({ saturday_available: "nein / nicht erwähnt" });
+  assert.equal(unknown.ceremonyDaysNote, "Samstagstrauungen sind nicht bestätigt.");
+  assert.equal(unknown.ceremonySaturday, null);
+});

@@ -290,6 +290,11 @@ for (const row of venueRows) {
     standesamt_name: office.name,
     traulokal_name: text(row.name),
     adresse: text(row.address_line1 || profile.address_raw),
+    // Publish the reviewed postal address and venue enquiry link for Palazzo Branca.
+    ...(row.id === "1986b9bc-55c4-5216-8e61-4a640ffd10bb" ? {
+      postalCode: text(row.postal_code),
+      bookingUrl: text(profile.booking_url)
+    } : {}),
     ort: text(row.city || profile.locality || profile.municipality),
     kanton: canton,
     beschreibung: text(profile.description_de || old?.beschreibung),

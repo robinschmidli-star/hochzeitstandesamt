@@ -200,6 +200,8 @@ export type CeremonyVenue = LicensedImageFields & {
   outdoorCeremonyAvailable: boolean | null;
   seasonalAvailability: string;
   venueUrl: string;
+  postalCode?: string;
+  bookingUrl?: string;
   officialConfirmed?: boolean | null;
   sourceUrl?: string;
   sourceType?: string;

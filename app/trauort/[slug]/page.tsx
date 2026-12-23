@@ -114,7 +114,7 @@ export default async function CeremonyVenueDetailPage({ params }: Props) {
   const days = ceremonyDays(venue, dictionary);
   const locationItems = [
     venue.adresse ? { label: t("office.field.address"), value: repairText(venue.adresse) } : null,
-    venue.ort ? { label: t("venue.field.municipality"), value: repairText(venue.ort) } : null,
+    venue.ort ? { label: t("venue.field.municipality"), value: repairText([venue.postalCode, venue.ort].filter(Boolean).join(" ")) } : null,
     venue.kanton ? { label: t("venue.field.canton"), value: repairText(venue.kanton) } : null
   ].filter((item): item is DetailItem => item !== null);
   const ceremonyItems = [
@@ -142,6 +142,7 @@ export default async function CeremonyVenueDetailPage({ params }: Props) {
   const officialReservationUrl = office?.onlineCalendarUrl?.startsWith("https://") ? office.onlineCalendarUrl
     : office?.appointmentBookingUrl?.startsWith("https://") ? office.appointmentBookingUrl
     : office?.appointment_url?.startsWith("https://") ? office.appointment_url
+    : venue.bookingUrl?.startsWith("https://") ? venue.bookingUrl
     : externalUrl || sourceUrl;
   const officeCanonicalId = office?.canonicalId && /^[0-9a-f-]{36}$/i.test(office.canonicalId) ? office.canonicalId : undefined;
 
@@ -191,7 +192,7 @@ export default async function CeremonyVenueDetailPage({ params }: Props) {
         moreLabel={t("gallery.more")}
         placeholderLabel={t("media.placeholder")}
       />}
-      <AvailabilityCheck venueId={canonicalId} venueSlug={venue.slug} officeId={officeCanonicalId} officialUrl={officialReservationUrl} officialLinkPurpose={officialReservationUrl && [office?.onlineCalendarUrl, office?.appointmentBookingUrl, office?.appointment_url].includes(officialReservationUrl) ? "booking" : externalUrl ? "website" : "source"} language={locale}
+      <AvailabilityCheck venueId={canonicalId} venueSlug={venue.slug} officeId={officeCanonicalId} officialUrl={officialReservationUrl} officialLinkPurpose={officialReservationUrl && [office?.onlineCalendarUrl, office?.appointmentBookingUrl, office?.appointment_url, venue.bookingUrl].includes(officialReservationUrl) ? "booking" : externalUrl ? "website" : "source"} language={locale}
         labels={dictionary} schedule={{ monday: venue.ceremonyMonday, tuesday: venue.ceremonyTuesday, wednesday: venue.ceremonyWednesday, thursday: venue.ceremonyThursday, friday: venue.ceremonyFriday, saturday: venue.ceremonySaturday, sunday: venue.ceremonySunday }} />
       <div className="grid gap-5 lg:grid-cols-2">
         <DetailSection title={t("venue.section.location")} items={locationItems} />

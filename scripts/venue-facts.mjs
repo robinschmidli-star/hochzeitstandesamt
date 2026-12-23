@@ -84,6 +84,17 @@ export function venueRemarks(profile, old) {
   return [notes, fees].join(/[.!?]$/.test(notes) ? " " : "; ");
 }
 
+const dayNames = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+function dayNote(day, raw) {
+  if (day === "saturday") {
+    if (raw === "ja, in Absprache Samstagnachmittag ausser Schulferien/vor/nach Feiertagen") {
+      return "Samstagnachmittag nach Absprache, ausser in den Schulferien sowie vor und nach Feiertagen.";
+    }
+    if (raw === "nein / nicht erwähnt") return "Samstagstrauungen sind nicht bestätigt.";
+  }
+  return dayNames[days.indexOf(day)] + ": " + describe(raw);
+}
+
 export function venueFacts(profile, old = {}) {
   const result = {};
   const notes = [];
@@ -96,7 +107,7 @@ export function venueFacts(profile, old = {}) {
         : typeof canonicalDays === "object" ? canonicalDays[day] : null
       : pick(profile[`${day}_available`], old[field]);
     result[field] = boolean(raw);
-    if (text(raw) && result[field] === null) notes.push(`${day}: ${describe(raw)}`);
+    if (text(raw) && result[field] === null) notes.push(dayNote(day, raw));
   }
   if (canonicalDays != null && (
     typeof canonicalDays !== "object" ||
@@ -106,7 +117,10 @@ export function venueFacts(profile, old = {}) {
   // Keep legacy restrictions even when canonical days are available.
   for (const day of days) {
     const raw = profile[`${day}_available`];
-    if (canonicalDays != null && text(raw) && boolean(raw) === null) notes.push(`${day}: ${describe(raw)}`);
+    // Brugg's former Saturday field describes Friday. Prefer the confirmed schedule.
+    if (day === "saturday" && raw === "Freitag 16:00 nach Absprache für auswärtige Traulokale" &&
+        /^Freitag .*Samstage/.test(text(canonicalDays)) && text(profile.ceremony_times)) continue;
+    if (canonicalDays != null && text(raw) && boolean(raw) === null) notes.push(dayNote(day, raw));
   }
   result.ceremonyDaysNote = [...new Set(notes)].join("; ") || old.ceremonyDaysNote || "";
   const capacity = pick(profile.capacity_max, profile.max_personen, profile.max_personen_raw);

@@ -158,6 +158,12 @@ export default async function RegistryOfficeDetailPage({ params }: Props) {
 
   const isZurich = office.canonicalId === "2b44d293-e4fb-5f61-b086-f9130dca2a8d";
   const isBrugg = office.canonicalId === "bc234285-39a0-5407-b641-7a381c02d4a7";
+  const bruggDays = {
+    de: "Auswärtige Traulokale – Freitag um 16.00 Uhr und ausgewählte Samstage um 12.30 Uhr",
+    fr: "Salles extérieures – vendredi à 16 h et certains samedis à 12 h 30",
+    it: "Sale esterne – venerdì alle 16.00 e alcuni sabati alle 12.30",
+    en: "External venues – Fridays at 16:00 and selected Saturdays at 12:30"
+  }[locale === "fr" || locale === "it" || locale === "en" ? locale : "de"];
   const faq = [
     {
       question: format("office.faq.municipalities.question", { office: cleanOffice.name }),
@@ -239,7 +245,7 @@ export default async function RegistryOfficeDetailPage({ params }: Props) {
         <h2 className="text-2xl font-semibold text-ink">{t("office.ceremony.title")}</h2>
         {hasOfficeVenue ? <p className="font-semibold text-sage">✓ {t("office.ceremony.atOffice")}</p> : null}
         <dl className="grid gap-4 text-sm text-soft-ink md:grid-cols-2 lg:grid-cols-3">
-          <InfoItem label={t("office.field.possibleWeddingDays")} value={isZurich ? t("office.zurich.days") : ceremonyDays(office, dictionary) || t("common.noInformationAvailable")} />
+          <InfoItem label={t("office.field.possibleWeddingDays")} value={isZurich ? t("office.zurich.days") : isBrugg ? bruggDays : ceremonyDays(office, dictionary) || t("common.noInformationAvailable")} />
           <InfoItem label={t("office.field.saturdayWedding")} value={boolInfo(office.ceremonySaturday, dictionary)} />
           <InfoItem label={t("office.field.eveningWedding")} value={boolInfo(office.eveningCeremonyAvailable, dictionary)} />
           <InfoItem label={t("office.field.onlineBooking")} value={boolInfo(office.onlineAppointmentBookingAvailable, dictionary)} />
@@ -277,7 +283,7 @@ export default async function RegistryOfficeDetailPage({ params }: Props) {
             {officeVenues.length ? (
               <div className="mt-4 grid gap-4 md:grid-cols-2">
                 {officeVenues.map((venue, index) => {
-                  const venueDays = ceremonyDays(venue, dictionary, true) || t("common.noInformationAvailable");
+                  const venueDays = ceremonyDays(venue, dictionary, true);
                   const venueMedia = ceremonyVenueMedia(venue);
                   return (
                     <article key={`${venue.standesamt_id}-${venue.traulokal_name}-${index}`} className="rounded-lg border border-linen bg-linen/40 p-4">
@@ -290,10 +296,10 @@ export default async function RegistryOfficeDetailPage({ params }: Props) {
                         </Link>
                       </h4>
                       <dl className="mt-3 grid gap-3 text-sm text-soft-ink">
-                        <InfoItem label={t("office.field.address")} value={info([venue.adresse, venue.ort].filter(Boolean).join(", "), dictionary)} />
+                        <InfoItem label={t("office.field.address")} value={info([venue.adresse, [venue.postalCode, venue.ort].filter(Boolean).join(" ")].filter(Boolean).join(", "), dictionary)} />
                         <InfoItem label={t("office.field.description")} value={info(venue.beschreibung, dictionary)} />
-                        <InfoItem label={t("office.field.possibleWeddingDays")} value={venueDays} />
-                        {venue.ceremonyDaysNote ? <InfoItem label={t("verification.field.conditions")} value={repairText(venue.ceremonyDaysNote)} /> : null}
+                        <InfoItem label={t("office.field.possibleWeddingDays")} value={venueDays || repairText(venue.ceremonyDaysNote || "") || t("common.noInformationAvailable")} />
+                        {venueDays && venue.ceremonyDaysNote ? <InfoItem label={t("verification.field.conditions")} value={repairText(venue.ceremonyDaysNote)} /> : null}
                         {venue.ceremonyTimes ? <InfoItem label={t("verification.field.ceremony_times")} value={repairText(venue.ceremonyTimes)} /> : null}
                         <InfoItem label={t("office.field.maxGuests")} value={info(venue.maxCeremonyGuests, dictionary)} />
                         {venue.capacityNote ? <InfoItem label={t("verification.field.capacity_max")} value={repairText(venue.capacityNote)} /> : null}
