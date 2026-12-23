@@ -414,5 +414,11 @@
   "verify.out_of_scope": "Die Eingabe gehört nicht zu diesem Prüflink. Ihre Eingaben bleiben erhalten. Bitte antworten Sie auf unsere E-Mail.",
   "verify.invalid_input": "Die Eingabe konnte nicht verarbeitet werden. Ihre Eingaben bleiben erhalten.",
   "verify.scope_unresolved": "Die vorausgefüllte Trauortliste muss zuerst von uns bereinigt werden. Bitte antworten Sie direkt auf unsere E-Mail. Sie müssen die Daten nicht nochmals eingeben.",
-  "verify.field.opening_hours": "Öffnungszeiten und zeitliche Gültigkeit"
+  "verify.field.opening_hours": "Öffnungszeiten und zeitliche Gültigkeit",
+  "office.zurich.days": "Montag bis Samstag, je nach Trauort",
+  "office.zurich.booking": "Ja. Ihr könnt den Trautermin bis zu einem Jahr im Voraus direkt online buchen. Plant genügend Zeit für die Dokumente und die Ehevorbereitung ein.",
+  "office.zurich.reserve": "Wählt den Trauort und bucht den Termin frühzeitig online, bis zu einem Jahr im Voraus.",
+  "office.zurich.prepare": "Klärt mit dem zuständigen Zivilstandsamt, welche Unterlagen ihr braucht, und schliesst die Ehevorbereitung rechtzeitig vor der Trauung ab.",
+  "office.brugg.booking": "Gebt im Anfrageformular den Wunschtermin und das Traulokal an. Für Schloss Habsburg sprecht ihr den Termin zuerst mit dem Schlossrestaurant ab.",
+  "verify.already_submitted": "Eine frühere Rückmeldung ist bereits gespeichert. Neue Änderungen wurden nicht übernommen. Bitte senden Sie Ergänzungen als Antwort auf unsere E-Mail."
 }

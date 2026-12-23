@@ -414,5 +414,11 @@
   "verify.out_of_scope": "Cette saisie ne correspond pas à ce lien. Vos saisies sont conservées. Veuillez répondre à notre e-mail.",
   "verify.invalid_input": "La saisie n’a pas pu être traitée. Vos saisies sont conservées.",
   "verify.scope_unresolved": "Nous devons d’abord corriger la liste préremplie des lieux. Veuillez répondre directement à notre e-mail. Il est inutile de saisir à nouveau les données.",
-  "verify.field.opening_hours": "Horaires et période de validité"
+  "verify.field.opening_hours": "Horaires et période de validité",
+  "office.zurich.days": "Du lundi au samedi selon le lieu",
+  "office.zurich.booking": "Oui. Vous pouvez réserver directement en ligne jusqu’à un an à l’avance. Prévoyez assez de temps pour réunir les documents et préparer le mariage.",
+  "office.zurich.reserve": "Choisissez le lieu et réservez la date en ligne suffisamment tôt, jusqu’à un an à l’avance.",
+  "office.zurich.prepare": "Demandez à l’office compétent quels documents fournir et terminez la procédure préparatoire à temps avant la cérémonie.",
+  "office.brugg.booking": "Indiquez la date et le lieu souhaités dans le formulaire de demande. Pour le château de Habsbourg, convenez d’abord de la date avec le restaurant du château.",
+  "verify.already_submitted": "Une réponse a déjà été enregistrée. Les nouvelles modifications n’ont pas été enregistrées. Merci de nous les communiquer en répondant à notre e-mail."
 }

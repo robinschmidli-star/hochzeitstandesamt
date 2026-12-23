@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { booleanFields, scheduleFields, displayInput, normalizeInput, sameValue, knownValue, extraVenueFields } from "@/lib/verification-input";
+import { booleanFields, numberFields, scheduleFields, displayInput, normalizeInput, sameValue, knownValue, extraVenueFields } from "@/lib/verification-input";
 import type { VerificationRequestView } from "@/lib/verification";
 
 export function VerificationForm({ request, labels, token }: { request: VerificationRequestView; labels: Record<string,string>; token: string }) {
@@ -15,6 +15,16 @@ export function VerificationForm({ request, labels, token }: { request: Verifica
 
   async function submit(form: HTMLFormElement, confirmAll = false) {
     setBusy(true); setMessage(""); setFieldError("");
+    function showError(key: string, message: string) {
+      setFieldError(key);
+      setMessage(message);
+      const input = form.elements.namedItem(`field:${key}`);
+      if (input instanceof HTMLElement) {
+        const group = input.closest("details");
+        if (group) group.open = true;
+        input.focus();
+      }
+    }
     try {
       const data = new FormData(form);
       const changes: Record<string, unknown> = {};
@@ -26,7 +36,7 @@ export function VerificationForm({ request, labels, token }: { request: Verifica
         if (raw === displayInput(field, old, labels).trim()) continue;
         let value;
         try { value = normalizeInput(field, raw); }
-        catch { setFieldError(key); setMessage(labels["verify.validation"]); return; }
+        catch { showError(key, labels["verify.validation"]); return; }
         if (sameValue(value, old)) continue;
         if (value === null && knownValue(old)) clearFields.push(key);
         changes[key] = value;
@@ -38,11 +48,12 @@ export function VerificationForm({ request, labels, token }: { request: Verifica
       try { response = await fetch(`/api/verify/${token}/submit`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ changes, confirmAll, confirmEntities, clearFields }) }); }
       catch { setMessage(labels["verify.network_error"]); return; }
       const result = await response.json().catch(() => ({}));
-      if (response.ok || result.received) {
+      if (result?.received === true && (result.repeated === true || (response.status === 409 && result.code === "already_submitted"))) {
+        setMessage(labels["verify.already_submitted"]);
+      } else if (response.ok && result?.ok === true && result.received === true) {
         setReceived(true); setMessage(labels["verify.received"]);
       } else {
-        setFieldError(result.field ?? "");
-        setMessage(labels[`verify.${result.code}`] ?? result.message ?? labels["verify.error"]);
+        showError(result?.field ?? "", labels[`verify.${result?.code}`] ?? labels["verify.network_error"]);
       }
     } catch { setMessage(labels["verify.error"]); }
     finally { setBusy(false); }
@@ -86,11 +97,13 @@ export function VerificationForm({ request, labels, token }: { request: Verifica
     }
     if (prompt === "Raumreservation") question = "Muss das Paar den Raum separat reservieren?";
     if (prompt === "Buchung") question = "Wie können Paare diesen Raum buchen?";
+    const invalid = fieldError === `${entity.entityType}:${entity.id}:${field}`;
     return <label key={`${entity.id}:${field}`} className={scheduleFields.has(field) ? "sm:col-span-2" : ""}>
           <span className="mb-1 block text-sm font-semibold text-ink">{question ? `${entity.name} – ${question}` : labels[`verify.field.${field}`] ?? field}</span>
-          {booleanFields.has(field) ? <select name={`field:${entity.entityType}:${entity.id}:${field}`} defaultValue={value == null ? "" : String(value)} className="focus-ring w-full rounded-lg border border-linen bg-white px-3 py-3">
+          {booleanFields.has(field) ? <select aria-invalid={invalid} name={`field:${entity.entityType}:${entity.id}:${field}`} defaultValue={value == null ? "" : String(value)} className="focus-ring w-full rounded-lg border border-linen bg-white px-3 py-3">
             <option value="">{labels["verify.missing"]}</option><option value="true">{labels["common.yes"]}</option><option value="false">{labels["common.no"]}</option>
-          </select> : <textarea rows={scheduleFields.has(field) || extraVenueFields.includes(field as typeof extraVenueFields[number]) ? 3 : 1} name={`field:${entity.entityType}:${entity.id}:${field}`} defaultValue={displayInput(field, value, labels)} aria-invalid={fieldError === `${entity.entityType}:${entity.id}:${field}`} placeholder={labels["verify.missing"]} className={`focus-ring w-full rounded-lg border px-3 py-3 ${value == null || value === "" ? "border-champagne bg-amber-50/40" : "border-linen bg-white"}`} />}
+          </select> : <textarea rows={scheduleFields.has(field) || extraVenueFields.includes(field as typeof extraVenueFields[number]) ? 3 : 1} name={`field:${entity.entityType}:${entity.id}:${field}`} defaultValue={displayInput(field, value, labels)} inputMode={numberFields.has(field) ? "numeric" : undefined} aria-invalid={invalid} placeholder={labels["verify.missing"]} className={`focus-ring w-full rounded-lg border px-3 py-3 ${value == null || value === "" ? "border-champagne bg-amber-50/40" : "border-linen bg-white"}`} />}
+          {invalid ? <span role="alert" className="block text-sm font-semibold text-red-800">{message}</span> : null}
         </label>;
   }
 

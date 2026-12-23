@@ -33,7 +33,8 @@ export function normalizeInput(field: string, value: unknown): unknown {
   }
   if (numberFields.has(field)) {
     if (typeof value !== 'number' && typeof value !== 'string') throw new Error('number');
-    const n = typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value) : value;
+    const count = typeof value === 'string' ? /^(\d+)(?:\s+(?:Personen|Gäste|Personnes|Invités|Persone|Ospiti))?$/i.exec(value.trim()) : null;
+    const n = count ? Number(count[1]) : value;
     if (typeof n !== 'number' || !Number.isSafeInteger(n) || n < 0 || n > 100000) throw new Error('number');
     return n;
   }

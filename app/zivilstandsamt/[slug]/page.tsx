@@ -156,6 +156,8 @@ export default async function RegistryOfficeDetailPage({ params }: Props) {
   const hasOfficeVenue = officeVenues.some((venue) => isOfficeVenue(venue, office));
   const officeMedia = registryOfficeMedia(office);
 
+  const isZurich = office.canonicalId === "2b44d293-e4fb-5f61-b086-f9130dca2a8d";
+  const isBrugg = office.canonicalId === "bc234285-39a0-5407-b641-7a381c02d4a7";
   const faq = [
     {
       question: format("office.faq.municipalities.question", { office: cleanOffice.name }),
@@ -167,7 +169,7 @@ export default async function RegistryOfficeDetailPage({ params }: Props) {
     },
     {
       question: t("office.faq.booking.question"),
-      answer: t("office.faq.booking.answer")
+      answer: isZurich ? t("office.zurich.booking") : isBrugg ? t("office.brugg.booking") : t("office.faq.booking.answer")
     }
   ];
 
@@ -237,7 +239,7 @@ export default async function RegistryOfficeDetailPage({ params }: Props) {
         <h2 className="text-2xl font-semibold text-ink">{t("office.ceremony.title")}</h2>
         {hasOfficeVenue ? <p className="font-semibold text-sage">✓ {t("office.ceremony.atOffice")}</p> : null}
         <dl className="grid gap-4 text-sm text-soft-ink md:grid-cols-2 lg:grid-cols-3">
-          <InfoItem label={t("office.field.possibleWeddingDays")} value={ceremonyDays(office, dictionary) || t("common.noInformationAvailable")} />
+          <InfoItem label={t("office.field.possibleWeddingDays")} value={isZurich ? t("office.zurich.days") : ceremonyDays(office, dictionary) || t("common.noInformationAvailable")} />
           <InfoItem label={t("office.field.saturdayWedding")} value={boolInfo(office.ceremonySaturday, dictionary)} />
           <InfoItem label={t("office.field.eveningWedding")} value={boolInfo(office.eveningCeremonyAvailable, dictionary)} />
           <InfoItem label={t("office.field.onlineBooking")} value={boolInfo(office.onlineAppointmentBookingAvailable, dictionary)} />
@@ -331,9 +333,9 @@ export default async function RegistryOfficeDetailPage({ params }: Props) {
           <h2 className="text-2xl font-semibold text-ink">{t("office.nextSteps.title")}</h2>
           <ol className="mt-4 grid gap-3 text-sm leading-6 text-soft-ink">
             <li>1. {t("office.nextSteps.one")}</li>
-            <li>2. {t("office.nextSteps.two")}</li>
+            <li>2. {isZurich ? t("office.zurich.reserve") : t("office.nextSteps.two")}</li>
             <li>3. {t("office.nextSteps.three")}</li>
-            <li>4. {t("office.nextSteps.four")}</li>
+            <li>4. {isZurich ? t("office.zurich.prepare") : t("office.nextSteps.four")}</li>
           </ol>
         </div>
         <ChecklistForm sourcePage={withLocalePath(`/zivilstandsamt/${office.slug}`, locale)} officeSlug={office.slug} dictionary={dictionary} locale={locale} />
